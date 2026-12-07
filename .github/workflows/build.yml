@@ -81,9 +81,10 @@ jobs:
           }
           EOF
 
-          cat << 'EOF' > ./app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com">
+          python3 -c '
+          ns = "http://" + "schemas." + "android.com" + "/apk/res/android"
+          xml = f"""<?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="{ns}">
               <application
                   android:allowBackup="true"
                   android:label="Among Us Sim"
@@ -98,9 +99,9 @@ jobs:
                       </intent-filter>
                   </activity>
               </application>
-          </manifest>
-          EOF
-          python3 -c 'p="app/src/main/AndroidManifest.xml"; s=open(p).read().replace("http://android.com", "http://android.com"); open(p,"w").write(s)'
+          </manifest>"""
+          open("app/src/main/AndroidManifest.xml", "w").write(xml)
+          '
       - name: Build Debug APK
         run: |
           gradle wrapper --gradle-version 8.4
