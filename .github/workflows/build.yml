@@ -18,10 +18,39 @@ jobs:
       - name: Prepare Clean Android Project
         run: |
           mkdir -p app/src/main/java/com/example/amongusdemo
-          cp .github/workflows/settings.gradle ./settings.gradle
-          cp .github/workflows/build.gradle ./build.gradle
           find .github/workflows -name "MainActivity.kt" -exec cp {} ./app/src/main/java/com/example/amongusdemo/MainActivity.kt \;
           find .github/workflows -name "AmongUsGameView.kt" -exec cp {} ./app/src/main/java/com/example/amongusdemo/AmongUsGameView.kt \;
+
+          cat << 'EOF' > ./gradle.properties
+          android.useAndroidX=true
+          org.gradle.jvmargs=-Xmx2048m
+          EOF
+
+          cat << 'EOF' > ./settings.gradle
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "AmongUsApp"
+          include ':app'
+          EOF
+
+          cat << 'EOF' > ./build.gradle
+          plugins {
+              id 'com.android.application' version '8.2.2' apply false
+              id 'org.jetbrains.kotlin.android' version '1.9.22' apply false
+          }
+          EOF
 
           cat << 'EOF' > ./app/build.gradle
           plugins {
@@ -75,7 +104,7 @@ jobs:
         run: |
           gradle wrapper --gradle-version 8.4
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
