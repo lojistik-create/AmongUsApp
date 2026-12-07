@@ -107,3 +107,11 @@ class AmongUsGameView @JvmOverloads constructor(context: Context, attrs: Attribu
     }
     private fun drawDeadBody(canvas: Canvas, p: Crewmate) {
         canvas.save(); canvas.translate(p.x, p.y + 15f); canvas.drawOval(-40f, 20f, 40f, 38f, shadowPaint); bodyPaint.color = p.color
+                val hb = RectF(-28f, -5f, 28f, 28f); canvas.drawRoundRect(hb, 14f, 14f, bodyPaint); canvas.drawRoundRect(hb, 14f, 14f, outlinePaint)
+        canvas.drawRect(-6f, -24f, 6f, -4f, bonePaint); canvas.drawCircle(-7f, -24f, 8f, bonePaint); canvas.drawCircle(7f, -24f, 8f, bonePaint); canvas.drawCircle(-7f, -24f, 8f, outlinePaint); canvas.drawCircle(7f, -24f, 8f, outlinePaint); canvas.restore()
+    }
+    override fun onTouchEvent(event: MotionEvent): Boolean { if (event.action == MotionEvent.ACTION_DOWN) { setupGame(width.toFloat(), height.toFloat()); return true }; return super.onTouchEvent(event) }
+}'''
+
+open("app/src/main/java/com/example/amongusdemo/AmongUsGameView.kt", "w").write(kt_code)
+
