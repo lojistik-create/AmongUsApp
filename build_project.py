@@ -2,6 +2,7 @@ import os, subprocess
 
 os.makedirs("app/src/main/java/com/example/slimepets", exist_ok=True)
 os.makedirs("app/src/main/res/drawable", exist_ok=True)
+os.makedirs("app/src/main/res/xml", exist_ok=True)
 open("gradle.properties", "w").write("android.useAndroidX=true\norg.gradle.jvmargs=-Xmx2048m\n")
 
 if not os.path.exists("app/release.keystore"):
@@ -25,7 +26,7 @@ open("build.gradle", "w").write("""plugins {
 open("app/build.gradle", "w").write("""plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
 android {
     namespace 'com.example.slimepets'; compileSdk 34
-    defaultConfig { applicationId "com.example.slimepets"; minSdk 26; targetSdk 34; versionCode 4; versionName "1.3" }
+    defaultConfig { applicationId "com.example.slimepets"; minSdk 26; targetSdk 34; versionCode 5; versionName "1.4" }
     signingConfigs {
         release {
             storeFile file("release.keystore"); storePassword "slime1234"; keyAlias "slimekey"; keyPassword "slime1234"
@@ -50,20 +51,26 @@ open("app/src/main/res/drawable/ic_slime_launcher.xml", "w").write(f"""<?xml ver
     <path android:fillColor="#F472B6" android:pathData="M72,34 L66,20 L60,32 Z"/>
 </vector>""")
 
+open("app/src/main/res/xml/slime_dream.xml", "w").write(f"""<?xml version="1.0" encoding="utf-8"?>
+<dream xmlns:android="{ns}" />""")
+
 open("app/src/main/AndroidManifest.xml", "w").write(f"""<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="{ns}">
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
     <application android:allowBackup="true" android:icon="@drawable/ic_slime_launcher" android:label="Slime Pets" android:theme="@style/Theme.AppCompat.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>
-        <activity android:name=".LockScreenActivity" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true" android:launchMode="singleInstance" android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen" />
         <service android:name=".OverlayService" android:exported="false" android:foregroundServiceType="specialUse" />
+        <service android:name=".SlimeDreamService" android:exported="true" android:label="Slime Pets" android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="android.service.dream" android:resource="@xml/slime_dream" />
+        </service>
     </application>
 </manifest>""")
 
