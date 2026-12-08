@@ -283,4 +283,14 @@ class OverlayService : Service() {
             }
             return false
         }
+        override fun onDraw(c: Canvas) {
+            val u = unit ?: return
+            c.save()
+            c.translate(boxSize / 2f, boxSize / 2f + 8f * sizeScale)
+            c.scale(sizeScale, sizeScale)
+            SlimeDrawer.draw(c, u.color, u.type, u.isAlive, u.facingRight, u.bounce, u.actionMode, u.isDragged, (255 * alphaFactor).toInt())
+            c.restore()
+        }
+    }
+}
 
