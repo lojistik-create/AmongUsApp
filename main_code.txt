@@ -101,7 +101,7 @@ class MainActivity : AppCompatActivity() {
         mainBox.addView(btnStop, LinearLayout.LayoutParams(-1, 120).apply { topMargin = 16 })
         root.addView(mainBox); setContentView(root)
 
-        btnDream.setOnClickListener {
+                btnDream.setOnClickListener { startActivity(Intent(this, ScreenSaverActivity::class.java)) }
             try { startActivity(Intent(Settings.ACTION_DREAM_SETTINGS)) } catch (e: Exception) { startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS)) }
         }
 
