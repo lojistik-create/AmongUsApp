@@ -4,18 +4,16 @@ import android.app.*
 import android.content.*
 import android.graphics.*
 import android.os.*
-import android.service.dreams.DreamService
 import android.view.*
 import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.*
 import kotlin.random.Random
 
-class SlimeDreamService : DreamService() {
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        isInteractive = false
-        isFullscreen = true
+class ScreenSaverActivity : Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_FULLSCREEN)
         setContentView(DreamStageView(this))
     }
 
@@ -23,8 +21,9 @@ class SlimeDreamService : DreamService() {
         inner class Bot(val type: Int, val col: Int, var x: Float, var y: Float, var vx: Float, var vy: Float, var bounce: Float = 0f, var act: Int = 0)
         private val bots = mutableListOf<Bot>()
         private var ready = false
-        private val timePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 120f; typeface = Typeface.DEFAULT_BOLD; textAlign = Paint.Align.CENTER }
-        private val datePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#7DD3FC"); textSize = 38f; textAlign = Paint.Align.CENTER }
+        private val timePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 130f; typeface = Typeface.DEFAULT_BOLD; textAlign = Paint.Align.CENTER }
+        private val datePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#7DD3FC"); textSize = 40f; textAlign = Paint.Align.CENTER }
+        private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(140, 255, 255, 255); textSize = 30f; textAlign = Paint.Align.CENTER }
         private val timeFmt = SimpleDateFormat("HH:mm", Locale.getDefault())
         private val dateFmt = SimpleDateFormat("dd MMMM EEEE", Locale.getDefault())
 
@@ -36,17 +35,22 @@ class SlimeDreamService : DreamService() {
                 for (t in sel) {
                     val idx = t % SlimeDrawer.colors.size
                     val a = Random.nextFloat() * 2 * Math.PI; val sp = 5f + Random.nextFloat() * 2.5f
-                    bots.add(Bot(idx, SlimeDrawer.colors[idx], Random.nextFloat() * (w - 200f) + 100f, Random.nextFloat() * (h - 300f) + 250f, (cos(a) * sp).toFloat(), (sin(a) * sp).toFloat()))
+                    bots.add(Bot(idx, SlimeDrawer.colors[idx], w / 2f, h / 2f, (cos(a) * sp).toFloat(), (sin(a) * sp).toFloat()))
                 }
                 ready = true
             }
         }
 
+        override fun onTouchEvent(event: MotionEvent): Boolean {
+            if (event.action == MotionEvent.ACTION_DOWN) { finish(); return true }
+            return super.onTouchEvent(event)
+        }
+
         override fun onDraw(c: Canvas) {
             c.drawColor(Color.parseColor("#060B19"))
             val now = Date()
-            c.drawText(timeFmt.format(now), width / 2f, 220f, timePaint)
-            c.drawText(dateFmt.format(now), width / 2f, 280f, datePaint)
+            c.drawText(timeFmt.format(now), width / 2f, 230f, timePaint)
+            c.drawText(dateFmt.format(now), width / 2f, 290f, datePaint)
             val pad = 75f
             for (b in bots) {
                 if (b.act > 0) { b.act--; b.bounce += 0.45f }
@@ -55,12 +59,13 @@ class SlimeDreamService : DreamService() {
                     if (Random.nextInt(80) < 2) { val a = Random.nextFloat() * 2 * Math.PI; val s = hypot(b.vx.toDouble(), b.vy.toDouble()); b.vx = (cos(a) * s).toFloat(); b.vy = (sin(a) * s).toFloat() }
                     b.x += b.vx; b.y += b.vy; b.bounce += 0.32f
                     if (b.x < pad) { b.x = pad; b.vx = -b.vx } else if (b.x > width - pad) { b.x = width - pad; b.vx = -b.vx }
-                    if (b.y < 330f) { b.y = 330f; b.vy = -b.vy } else if (b.y > height - pad) { b.y = height - pad; b.vy = -b.vy }
+                    if (b.y < 340f) { b.y = 340f; b.vy = -b.vy } else if (b.y > height - pad - 60f) { b.y = height - pad - 60f; b.vy = -b.vy }
                 }
                 c.save(); c.translate(b.x, b.y)
                 SlimeDrawer.draw(c, b.col, b.type, true, b.vx >= 0, b.bounce, b.act > 0, false, false, 255)
                 c.restore()
             }
+            c.drawText("Slime Pets • Çıkmak için dokun", width / 2f, height - 70f, hintPaint)
             postInvalidateDelayed(33)
         }
     }
@@ -140,7 +145,6 @@ object SlimeDrawer {
         }
     }
 }
-
 class OverlayService : Service() {
     private lateinit var wm: WindowManager
     private val handler = Handler(Looper.getMainLooper())
@@ -190,7 +194,7 @@ class OverlayService : Service() {
         for (idx in selected.indices) {
             val heroType = selected[idx] % SlimeDrawer.colors.size
             val sv = SlimeView(this)
-            val sx = Random.nextFloat() * (screenW - 220f) + 110f; val sy = Random.nextFloat() * (screenH - 350f) + 150f
+            val sx = screenW / 2f; val sy = screenH / 2f
             val sp = makeParams(boxSize, boxSize, (sx - boxSize / 2).toInt(), (sy - boxSize / 2).toInt(), true)
             val a = Random.nextFloat() * 2 * Math.PI; val spd = 5f + Random.nextFloat() * 2.5f
             val unit = SlimeUnit(heroType, SlimeDrawer.colors[heroType], sx, sy, (cos(a) * spd).toFloat(), (sin(a) * spd).toFloat(), idx == 0, view = sv, params = sp)
@@ -272,5 +276,3 @@ class OverlayService : Service() {
         }
     }
 }
-
-
