@@ -387,7 +387,7 @@ class OverlayService : Service() {
         super.onDestroy()
     }
 
-    inner class VentView(ctx: Context) : View(ctx) {
+        inner class VentView(ctx: Context) : View(ctx) {
         private val vp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#334155"); style = Paint.Style.FILL }
         private val hp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0F172A"); style = Paint.Style.FILL }
         private val op = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; style = Paint.Style.STROKE; strokeWidth = 4f }
@@ -398,21 +398,40 @@ class OverlayService : Service() {
         }
     }
 
-        inner class SlimeView(ctx: Context) : View(ctx) {
+    inner class SlimeView(ctx: Context) : View(ctx) {
         var unit: SlimeUnit? = null
-        override fun onTouchEvent(e: MotionEvent): Boolean {
+        private var startX = 0f
+        private var startY = 0f
+        private var origX = 0
+        private var origY = 0
+
+        override fun dispatchTouchEvent(e: MotionEvent): Boolean {
             val u = unit ?: return false
-            when (e.action) {
-                MotionEvent.ACTION_DOWN -> { u.isDragged = true; return true }
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    u.isDragged = true
+                    startX = e.rawX
+                    startY = e.rawY
+                    origX = u.params.x
+                    origY = u.params.y
+                    return true
+                }
                 MotionEvent.ACTION_MOVE -> {
-                    u.x = e.rawX; u.y = e.rawY
-                    u.params.x = (u.x - boxSize / 2).toInt(); u.params.y = (u.y - boxSize / 2).toInt()
+                    val dx = (e.rawX - startX).toInt()
+                    val dy = (e.rawY - startY).toInt()
+                    u.params.x = origX + dx
+                    u.params.y = origY + dy
+                    u.x = u.params.x + boxSize / 2f
+                    u.y = u.params.y + boxSize / 2f
                     try { wm.updateViewLayout(this, u.params) } catch (ex: Exception) {}
                     return true
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { u.isDragged = false; return true }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    u.isDragged = false
+                    return true
+                }
             }
-            return false
+            return super.dispatchTouchEvent(e)
         }
 
         override fun onDraw(c: Canvas) {
@@ -424,4 +443,5 @@ class OverlayService : Service() {
             c.restore()
         }
     }
+}
 }
