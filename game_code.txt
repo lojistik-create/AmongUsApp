@@ -9,8 +9,16 @@ import kotlin.math.*
 import kotlin.random.Random
 
 class LockScreenActivity : Activity() {
+    companion object {
+        var activeInstance: LockScreenActivity? = null
+        var sharedSelected: List<Int> = listOf(0, 1, 2, 3)
+        var sharedAlpha: Float = 1.0f
+        var sharedScale: Float = 1.0f
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        activeInstance = this
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
@@ -18,14 +26,67 @@ class LockScreenActivity : Activity() {
             @Suppress("DEPRECATION")
             window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         }
-        window.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
-        setContentView(View(this).apply { setBackgroundColor(Color.TRANSPARENT) })
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN)
+        setContentView(LockStageView(this))
     }
 
-    override fun onResume() {
-        super.onResume()
-        val km = getSystemService(KEYGUARD_SERVICE) as KeyguardManager
-        if (!km.isKeyguardLocked) finish()
+    override fun onDestroy() {
+        if (activeInstance === this) activeInstance = null
+        super.onDestroy()
+    }
+
+    inner class LockStageView(ctx: Context) : View(ctx) {
+        inner class Bot(val type: Int, val col: Int, var x: Float, var y: Float, var vx: Float, var vy: Float, var bounce: Float = 0f, var act: Int = 0)
+        private val bots = mutableListOf<Bot>()
+        private var ready = false
+        private val bgPaint = Paint().apply { color = Color.argb(170, 6, 11, 25) }
+        private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(160, 255, 255, 255); textSize = 34f; textAlign = Paint.Align.CENTER }
+
+        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+            super.onSizeChanged(w, h, oldw, oldh)
+            if (!ready && w > 0 && h > 0) {
+                for (i in sharedSelected.indices) {
+                    val t = sharedSelected[i] % SlimeDrawer.colors.size
+                    val a = Random.nextFloat() * 2 * Math.PI
+                    val sp = 5f + Random.nextFloat() * 2.5f
+                    bots.add(Bot(t, SlimeDrawer.colors[t], Random.nextFloat() * (w - 200f) + 100f, Random.nextFloat() * (h - 300f) + 150f, (cos(a) * sp).toFloat(), (sin(a) * sp).toFloat()))
+                }
+                ready = true
+            }
+        }
+
+        override fun onTouchEvent(event: MotionEvent): Boolean {
+            if (event.action == MotionEvent.ACTION_DOWN) {
+                finish()
+                return true
+            }
+            return super.onTouchEvent(event)
+        }
+
+        override fun onDraw(c: Canvas) {
+            c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
+            val pad = 75f * sharedScale
+            for (b in bots) {
+                if (b.act > 0) { b.act--; b.bounce += 0.45f }
+                else {
+                    if (Random.nextInt(140) == 1) b.act = 65
+                    if (Random.nextInt(80) < 2) {
+                        val a = Random.nextFloat() * 2 * Math.PI; val s = hypot(b.vx.toDouble(), b.vy.toDouble())
+                        b.vx = (cos(a) * s).toFloat(); b.vy = (sin(a) * s).toFloat()
+                    }
+                    b.x += b.vx; b.y += b.vy; b.bounce += 0.32f
+                    if (b.x < pad) { b.x = pad; b.vx = -b.vx } else if (b.x > width - pad) { b.x = width - pad; b.vx = -b.vx }
+                    if (b.y < pad + 80f) { b.y = pad + 80f; b.vy = -b.vy } else if (b.y > height - pad - 80f) { b.y = height - pad - 80f; b.vy = -b.vy }
+                }
+                c.save()
+                c.translate(b.x, b.y)
+                c.scale(sharedScale, sharedScale)
+                SlimeDrawer.draw(c, b.col, b.type, true, b.vx >= 0, b.bounce, b.act > 0, false, false, (255 * sharedAlpha).toInt())
+                c.restore()
+            }
+            c.drawText("Slime Pets • Kapatmak için dokun", width / 2f, height - 90f, hintPaint)
+            postInvalidateDelayed(33)
+        }
     }
 }
 
@@ -117,21 +178,6 @@ object SlimeDrawer {
         if (isKilling) {
             fx.color = Color.RED; c.drawText("⚡POW!", -32f, -48f, fx)
         } else if (isActing) {
-            when (type) {
-                0 -> { fx.color = Color.RED; c.drawLine(eyeShift, -7f, eyeShift + dir * 55f, -7f, fx) }
-                1 -> { fx.color = Color.parseColor("#F97316"); c.drawText("🔥 🔥", -26f, -45f, fx) }
-                2 -> { fx.color = Color.parseColor("#38BDF8"); c.drawText("♪ ♫", -20f, -54f, fx) }
-                3 -> { fx.color = Color.parseColor("#F472B6"); c.drawText("♥ ★", -20f, -48f, fx) }
-                4 -> { fx.color = Color.parseColor("#FACC15"); c.drawText("💰✨", -22f, -50f, fx) }
-                5 -> { fx.color = Color.parseColor("#4ADE80"); c.drawText("((🛸))", -26f, -54f, fx) }
-                6 -> { fx.color = Color.LTGRAY; c.drawText("✦ ✦", -22f, -45f, fx) }
-                7 -> { fx.color = Color.parseColor("#C084FC"); c.drawText("🫧✨", -22f, -55f, fx) }
-                8 -> { fx.color = Color.parseColor("#FEF08A"); c.drawText("✧ ✧", -22f, -52f, fx) }
-                9 -> { fx.color = Color.CYAN; c.drawText("[SCAN]", -28f, -42f, fx) }
-            }
-        }
-    }
-}
 class OverlayService : Service() {
     private lateinit var wm: WindowManager
     private val handler = Handler(Looper.getMainLooper())
@@ -147,20 +193,36 @@ class OverlayService : Service() {
                 Intent.ACTION_SCREEN_OFF -> {
                     isScreenOn = false
                     handler.removeCallbacks(loopRunnable)
+                    if (screenSaverMode) showLockScreenSaver()
                 }
                 Intent.ACTION_SCREEN_ON -> {
                     isScreenOn = true
                     handler.post(loopRunnable)
                     val km = getSystemService(KEYGUARD_SERVICE) as KeyguardManager
-                    if (screenSaverMode && km.isKeyguardLocked) {
-                        val lockIntent = Intent(context, LockScreenActivity::class.java).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                        }
-                        try { startActivity(lockIntent) } catch (e: Exception) {}
-                    }
+                    if (screenSaverMode && km.isKeyguardLocked) showLockScreenSaver()
                 }
+                Intent.ACTION_USER_PRESENT -> { LockScreenActivity.activeInstance?.finish() }
             }
         }
+    }
+
+    private fun showLockScreenSaver() {
+        val lockIntent = Intent(this, LockScreenActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val pi = PendingIntent.getActivity(this, 99, lockIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val ch = NotificationChannel("sp_lock", "Slime Lock Saver", NotificationManager.IMPORTANCE_HIGH)
+            val nm = getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(ch)
+            val notif = Notification.Builder(this, "sp_lock")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("Slime Pets Ekran Koruyucu")
+                .setFullScreenIntent(pi, true)
+                .build()
+            nm.notify(99, notif)
+        }
+        try { startActivity(lockIntent) } catch (e: Exception) {}
     }
 
     inner class SlimeUnit(
@@ -178,7 +240,10 @@ class OverlayService : Service() {
     override fun onCreate() {
         super.onCreate()
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
-        registerReceiver(screenReceiver, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON) })
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT)
+        }
+        registerReceiver(screenReceiver, filter)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val ch = NotificationChannel("sp_ch", "Slime Pets", NotificationManager.IMPORTANCE_LOW)
             getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
@@ -193,6 +258,10 @@ class OverlayService : Service() {
         sizeScale = ((intent?.getIntExtra("SIZE_PERCENT", 100) ?: 100).coerceIn(50, 160)) / 100f
         screenSaverMode = intent?.getBooleanExtra("SCREEN_SAVER", true) ?: true
         boxSize = (160 * sizeScale).toInt()
+
+        LockScreenActivity.sharedSelected = selected
+        LockScreenActivity.sharedAlpha = alphaFactor
+        LockScreenActivity.sharedScale = sizeScale
 
         val dm = resources.displayMetrics
         screenW = dm.widthPixels; screenH = dm.heightPixels
@@ -220,7 +289,6 @@ class OverlayService : Service() {
         if (isScreenOn) handler.post(loopRunnable)
         return START_NOT_STICKY
     }
-
     private fun makeParams(w: Int, h: Int, x: Int, y: Int, touchable: Boolean): WindowManager.LayoutParams {
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
         var flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
@@ -331,7 +399,22 @@ class OverlayService : Service() {
     }
 
     inner class SlimeView(ctx: Context) : View(ctx) {
-var unit: SlimeUnit? = null
+        var unit: SlimeUnit? = null
+        override fun onTouchEvent(e: MotionEvent): Boolean {
+            val u = unit ?: return false
+            when (e.action) {
+                MotionEvent.ACTION_DOWN -> { u.isDragged = true; return true }
+                MotionEvent.ACTION_MOVE -> {
+                    u.x = e.rawX; u.y = e.rawY
+                    u.params.x = (u.x - boxSize / 2).toInt(); u.params.y = (u.y - boxSize / 2).toInt()
+                    try { wm.updateViewLayout(this, u.params) } catch (ex: Exception) {}
+                    return true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { u.isDragged = false; return true }
+            }
+            return false
+        }
+
         override fun onDraw(c: Canvas) {
             val u = unit ?: return
             c.save()
