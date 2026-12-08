@@ -1,0 +1,111 @@
+package com.example.slimepets
+
+import android.content.*
+import android.graphics.*
+import android.net.Uri
+import android.os.*
+import android.provider.Settings
+import android.view.Gravity
+import android.view.View
+import android.widget.*
+import androidx.appcompat.app.AppCompatActivity
+
+class MainActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val scroll = ScrollView(this)
+        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(45, 50, 45, 50) }
+
+        val title = TextView(this).apply { text = "Slime Pets - Karakter Seçimi"; textSize = 20f; typeface = Typeface.DEFAULT_BOLD; setPadding(0, 0, 0, 20) }
+        layout.addView(title)
+
+        val heroNames = listOf(
+            "1. Kiklop (Tek Göz - Işın Saldırısı)",
+            "2. Boynuzlu (Kızıl - Alev Atışı)",
+            "3. Tavşan Kulak (Dansçı - Müzik)",
+            "4. Kedi Kulak (Ressam - Kalp Çizer)",
+            "5. Taçlı Kral (Altın Jel)",
+            "6. Uzaylı Anten (Işınlanma)",
+            "7. Ninja Bandana (Hızlı Gölge)",
+            "8. Büyücü Şapka (Sihirli Jel)",
+            "9. Melek Kanat (Süzülen Jel)",
+            "10. Robot Vizör (Lazer Tarama)"
+        )
+
+        val checkBoxes = mutableListOf<CheckBox>()
+        for (i in heroNames.indices) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(8, 10, 8, 10)
+            }
+            val preview = PreviewSlimeView(this, SlimeDrawer.colors[i], i).apply {
+                layoutParams = LinearLayout.LayoutParams(120, 120)
+            }
+            val cb = CheckBox(this).apply {
+                text = heroNames[i]
+                isChecked = (i < 4)
+                textSize = 15f
+                setPadding(16, 0, 0, 0)
+            }
+            checkBoxes.add(cb)
+            row.addView(preview)
+            row.addView(cb)
+            layout.addView(row)
+        }
+
+        val txtSize = TextView(this).apply { text = "Hero Boyutu: %100"; textSize = 16f; setPadding(0, 30, 0, 8) }
+        val seekSize = SeekBar(this).apply { max = 110; progress = 50 } // %50 - %160 arası
+        seekSize.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, p: Int, f: Boolean) { txtSize.text = "Hero Boyutu: %${p + 50}" }
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStopTrackingTouch(s: SeekBar?) {}
+        })
+
+        val txtAlpha = TextView(this).apply { text = "Saydamlık: %100"; textSize = 16f; setPadding(0, 25, 0, 8) }
+        val seekAlpha = SeekBar(this).apply { max = 80; progress = 80 }
+        seekAlpha.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, p: Int, f: Boolean) { txtAlpha.text = "Saydamlık: %${p + 20}" }
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStopTrackingTouch(s: SeekBar?) {}
+        })
+
+        val btnStart = Button(this).apply { text = "Seçilen Heroları Başlat" }
+        val btnStop = Button(this).apply { text = "Durdur ve Kapat" }
+
+        layout.addView(txtSize); layout.addView(seekSize)
+        layout.addView(txtAlpha); layout.addView(seekAlpha)
+        layout.addView(btnStart); layout.addView(btnStop)
+        scroll.addView(layout); setContentView(scroll)
+
+        btnStart.setOnClickListener {
+            val selected = ArrayList<Int>()
+            for (i in checkBoxes.indices) if (checkBoxes[i].isChecked) selected.add(i)
+            if (selected.isEmpty()) { Toast.makeText(this, "En az 1 hero seçmelisin!", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
+
+            if (!Settings.canDrawOverlays(this)) {
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            } else {
+                stopService(Intent(this, OverlayService::class.java))
+                val intent = Intent(this, OverlayService::class.java).apply {
+                    putIntegerArrayListExtra("SELECTED_HEROES", selected)
+                    putExtra("ALPHA_PERCENT", seekAlpha.progress + 20)
+                    putExtra("SIZE_PERCENT", seekSize.progress + 50)
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
+                finish()
+            }
+        }
+        btnStop.setOnClickListener { stopService(Intent(this, OverlayService::class.java)) }
+    }
+
+    inner class PreviewSlimeView(ctx: Context, private val col: Int, private val type: Int) : View(ctx) {
+        override fun onDraw(c: Canvas) {
+            c.save()
+            c.translate(width / 2f, height / 2f + 8f)
+            c.scale(0.82f, 0.82f)
+            SlimeDrawer.draw(c, col, type, isAlive = true, facingRight = true, bounce = 0f, actionMode = 0, isDragged = false, alpha = 255)
+            c.restore()
+        }
+    }
+}
