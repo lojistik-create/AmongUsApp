@@ -331,3 +331,4 @@ class OverlayService : Service() {
     }
 
     inner class SlimeView(ctx: Context) : View(ctx) {
+var unit: SlimeUnit? = null
