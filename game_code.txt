@@ -207,3 +207,66 @@ class OverlayService : Service() {
     inner class SlimeView(ctx: Context, private val col: Int, private val type: Int) : View(ctx) {
         var unit: SlimeUnit? = null
         private val bp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = col }
+        private val op = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; style = Paint.Style.STROKE; strokeWidth = 5f }
+        private val wp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.FILL }
+        private val pp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0F172A"); style = Paint.Style.FILL }
+        private val fx = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FDE047"); style = Paint.Style.FILL; textSize = 28f; typeface = Typeface.DEFAULT_BOLD }
+
+        override fun onTouchEvent(e: MotionEvent): Boolean {
+            val u = unit ?: return false
+            when (e.action) {
+                MotionEvent.ACTION_DOWN -> { u.isDragged = true; return true }
+                MotionEvent.ACTION_MOVE -> {
+                    u.x = e.rawX; u.y = e.rawY; u.params.x = (u.x - 75).toInt(); u.params.y = (u.y - 75).toInt()
+                    try { wm.updateViewLayout(this, u.params) } catch (_: Exception) {}
+                    return true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { u.isDragged = false; return true }
+            }
+            return false
+        }
+
+        override fun onDraw(c: Canvas) {
+            val u = unit ?: return
+            val a = (255 * alphaFactor).toInt(); bp.alpha = a; op.alpha = a; wp.alpha = a; pp.alpha = a; fx.alpha = a
+            c.save(); c.translate(75f, 80f)
+
+            if (!u.isAlive) {
+                c.drawOval(-38f, 10f, 38f, 28f, bp); c.drawOval(-38f, 10f, 38f, 28f, op)
+                c.drawText("x_x", -18f, 22f, pp)
+                c.restore(); return
+            }
+
+            val squash = if (u.isDragged) 0f else sin(u.bounce) * 5f
+            if (u.actionMode == 1) c.rotate(sin(u.bounce * 2f) * 18f)
+
+            val body = RectF(-34f - squash, -32f + squash, 34f + squash, 26f)
+            c.drawRoundRect(body, 32f, 26f, bp); c.drawRoundRect(body, 32f, 26f, op)
+
+            when (type % 3) {
+                0 -> { c.drawCircle(-20f, -32f, 8f, wp); c.drawCircle(20f, -32f, 8f, wp) }
+                1 -> {
+                    c.drawOval(-24f, -52f, -10f, -26f, bp); c.drawOval(-24f, -52f, -10f, -26f, op)
+                    c.drawOval(10f, -52f, 24f, -26f, bp); c.drawOval(10f, -52f, 24f, -26f, op)
+                }
+                2 -> { c.drawRect(-12f, -44f, 12f, -30f, fx); c.drawRect(-12f, -44f, 12f, -30f, op) }
+            }
+
+            val eyeShift = if (u.facingRight) 5f else -5f
+            if (type == 0) {
+                c.drawCircle(eyeShift, -6f, 13f, wp); c.drawCircle(eyeShift, -6f, 13f, op)
+                c.drawCircle(eyeShift + 2f, -6f, 6f, pp)
+            } else {
+                c.drawCircle(-11f + eyeShift, -6f, 8f, wp); c.drawCircle(11f + eyeShift, -6f, 8f, wp)
+                c.drawCircle(-10f + eyeShift, -6f, 4f, pp); c.drawCircle(12f + eyeShift, -6f, 4f, pp)
+            }
+
+            when (u.actionMode) {
+                1 -> c.drawText("♪ ♫", -22f, -45f, fx)
+                2 -> { fx.color = Color.parseColor("#F472B6"); c.drawText("♥ ★", -22f, -45f, fx) }
+                3 -> { fx.color = Color.RED; c.drawText("⚡POW!", -32f, -45f, fx) }
+            }
+            c.restore()
+        }
+    }
+}
