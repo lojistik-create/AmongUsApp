@@ -1,4 +1,4 @@
-name: Build Slime Pets APK
+name: Build Slime Pets Release
 on:
   push:
     branches: [ "main" ]
@@ -15,13 +15,15 @@ jobs:
           distribution: 'temurin'
       - name: Setup Project
         run: python3 build_project.py
-      - name: Build Debug APK
+      - name: Build APK and Play Store AAB
         run: |
           gradle wrapper --gradle-version 8.4
           chmod +x gradlew
-          ./gradlew assembleDebug
-      - name: Upload APK
+          ./gradlew assembleDebug bundleRelease
+      - name: Upload Files
         uses: actions/upload-artifact@v4
         with:
-          name: SlimePets-Overlay-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: SlimePets-Store-Package
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/bundle/release/app-release.aab
