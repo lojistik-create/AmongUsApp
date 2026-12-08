@@ -59,7 +59,6 @@ class MainActivity : AppCompatActivity() {
         }
         headerCard.addView(topBar); headerCard.addView(txtSub); headerCard.addView(stageView)
         mainBox.addView(headerCard)
-
         val quickBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 24; bottomMargin = 8 } }
         val btnAll = TextView(this).apply { text = selectAllTxt[langIndex]; textSize = 13f; setTextColor(Color.parseColor("#38BDF8")); typeface = Typeface.DEFAULT_BOLD; setPadding(24, 12, 24, 12); background = GradientDrawable().apply { setColor(Color.parseColor("#1E293B")); cornerRadius = 16f } }
         val btnNone = TextView(this).apply { text = clearAllTxt[langIndex]; textSize = 13f; setTextColor(Color.parseColor("#F87171")); typeface = Typeface.DEFAULT_BOLD; setPadding(24, 12, 24, 12); background = GradientDrawable().apply { setColor(Color.parseColor("#1E293B")); cornerRadius = 16f }; layoutParams = LinearLayout.LayoutParams(-2, -2).apply { leftMargin = 14 } }
@@ -149,4 +148,3 @@ class MainActivity : AppCompatActivity() {
         }
     }
 }
-
