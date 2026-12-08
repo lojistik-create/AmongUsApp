@@ -56,10 +56,7 @@ class LockScreenActivity : Activity() {
         }
 
         override fun onTouchEvent(event: MotionEvent): Boolean {
-            if (event.action == MotionEvent.ACTION_DOWN) {
-                finish()
-                return true
-            }
+            if (event.action == MotionEvent.ACTION_DOWN) { finish(); return true }
             return super.onTouchEvent(event)
         }
 
@@ -78,9 +75,7 @@ class LockScreenActivity : Activity() {
                     if (b.x < pad) { b.x = pad; b.vx = -b.vx } else if (b.x > width - pad) { b.x = width - pad; b.vx = -b.vx }
                     if (b.y < pad + 80f) { b.y = pad + 80f; b.vy = -b.vy } else if (b.y > height - pad - 80f) { b.y = height - pad - 80f; b.vy = -b.vy }
                 }
-                c.save()
-                c.translate(b.x, b.y)
-                c.scale(sharedScale, sharedScale)
+                c.save(); c.translate(b.x, b.y); c.scale(sharedScale, sharedScale)
                 SlimeDrawer.draw(c, b.col, b.type, true, b.vx >= 0, b.bounce, b.act > 0, false, false, (255 * sharedAlpha).toInt())
                 c.restore()
             }
@@ -97,7 +92,6 @@ object SlimeDrawer {
         Color.parseColor("#475569"), Color.parseColor("#6366F1"), Color.parseColor("#FB923C"),
         Color.parseColor("#22C55E")
     )
-
     private val bp = Paint(Paint.ANTI_ALIAS_FLAG)
     private val op = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; style = Paint.Style.STROKE; strokeWidth = 4.5f; strokeJoin = Paint.Join.ROUND }
     private val wp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.FILL }
@@ -107,17 +101,10 @@ object SlimeDrawer {
 
     fun draw(c: Canvas, col: Int, type: Int, isAlive: Boolean, facingRight: Boolean, bounce: Float, isActing: Boolean, isKilling: Boolean, isDragged: Boolean, alpha: Int) {
         bp.color = col; bp.alpha = alpha; op.alpha = alpha; wp.alpha = alpha; pp.alpha = alpha; shine.alpha = (alpha * 0.55f).toInt(); fx.alpha = alpha
-
-        if (!isAlive) {
-            c.drawOval(-36f, 8f, 36f, 26f, bp); c.drawOval(-36f, 8f, 36f, 26f, op)
-            c.drawText("x_x", -16f, 20f, pp)
-            return
-        }
-
+        if (!isAlive) { c.drawOval(-36f, 8f, 36f, 26f, bp); c.drawOval(-36f, 8f, 36f, 26f, op); c.drawText("x_x", -16f, 20f, pp); return }
         val dir = if (facingRight) 1f else -1f
         val squash = if (isDragged) 0f else sin(bounce) * 4.5f
         var armSwing = if (isDragged) -25f else sin(bounce) * 18f
-
         if (isActing) {
             when (type) {
                 2 -> { c.rotate(sin(bounce * 2.5f) * 20f); armSwing = sin(bounce * 4f) * 45f }
@@ -127,32 +114,20 @@ object SlimeDrawer {
                 8 -> c.translate(0f, -12f + sin(bounce * 2f) * 6f)
             }
         }
-
         if (type == 8) {
             val flap = if (isActing) sin(bounce * 4f) * 12f else sin(bounce) * 4f
             c.drawOval(-46f, -24f + flap, -24f, -6f + flap, wp); c.drawOval(-46f, -24f + flap, -24f, -6f + flap, op)
             c.drawOval(24f, -24f + flap, 46f, -6f + flap, wp); c.drawOval(24f, -24f + flap, 46f, -6f + flap, op)
         }
-
         val footOff = if (isDragged) 0f else sin(bounce) * 5f
         c.drawOval(-20f, 18f + footOff, -6f, 28f + footOff, bp); c.drawOval(-20f, 18f + footOff, -6f, 28f + footOff, op)
         c.drawOval(6f, 18f - footOff, 20f, 28f - footOff, bp); c.drawOval(6f, 18f - footOff, 20f, 28f - footOff, op)
-
-        c.save(); c.translate(-32f - squash, 0f); c.rotate(armSwing)
-        c.drawRoundRect(-14f, -6f, 4f, 8f, 7f, 7f, bp); c.drawRoundRect(-14f, -6f, 4f, 8f, 7f, 7f, op)
-        c.drawCircle(-13f, 1f, 6f, wp); c.drawCircle(-13f, 1f, 6f, op); c.restore()
-
-        c.save(); c.translate(32f + squash, 0f); c.rotate(-armSwing)
-        c.drawRoundRect(-4f, -6f, 14f, 8f, 7f, 7f, bp); c.drawRoundRect(-4f, -6f, 14f, 8f, 7f, 7f, op)
-        c.drawCircle(13f, 1f, 6f, wp); c.drawCircle(13f, 1f, 6f, op)
+        c.save(); c.translate(-32f - squash, 0f); c.rotate(armSwing); c.drawRoundRect(-14f, -6f, 4f, 8f, 7f, 7f, bp); c.drawRoundRect(-14f, -6f, 4f, 8f, 7f, 7f, op); c.drawCircle(-13f, 1f, 6f, wp); c.drawCircle(-13f, 1f, 6f, op); c.restore()
+        c.save(); c.translate(32f + squash, 0f); c.rotate(-armSwing); c.drawRoundRect(-4f, -6f, 14f, 8f, 7f, 7f, bp); c.drawRoundRect(-4f, -6f, 14f, 8f, 7f, 7f, op); c.drawCircle(13f, 1f, 6f, wp); c.drawCircle(13f, 1f, 6f, op)
         if (isActing && type == 3) { fx.color = Color.parseColor("#F59E0B"); c.drawRect(11f, -18f, 16f, 2f, fx); c.drawRect(11f, -18f, 16f, 2f, op) }
         if (isActing && type == 7) { fx.color = Color.parseColor("#A855F7"); c.drawLine(13f, 2f, 24f, -20f, fx) }
         c.restore()
-
-        val body = RectF(-32f - squash, -30f + squash, 32f + squash, 22f)
-        c.drawRoundRect(body, 30f, 24f, bp); c.drawRoundRect(body, 30f, 24f, op)
-        c.drawOval(-20f - squash, -22f + squash, -6f - squash, -12f + squash, shine)
-
+        val body = RectF(-32f - squash, -30f + squash, 32f + squash, 22f); c.drawRoundRect(body, 30f, 24f, bp); c.drawRoundRect(body, 30f, 24f, op); c.drawOval(-20f - squash, -22f + squash, -6f - squash, -12f + squash, shine)
         when (type) {
             1 -> { c.drawCircle(-18f, -30f, 7f, wp); c.drawCircle(-18f, -30f, 7f, op); c.drawCircle(18f, -30f, 7f, wp); c.drawCircle(18f, -30f, 7f, op) }
             2 -> { c.drawOval(-22f, -50f, -9f, -24f, bp); c.drawOval(-22f, -50f, -9f, -24f, op); c.drawOval(9f, -50f, 22f, -24f, bp); c.drawOval(9f, -50f, 22f, -24f, op) }
@@ -164,20 +139,15 @@ object SlimeDrawer {
             8 -> { fx.color = Color.parseColor("#FACC15"); c.drawOval(-16f, -46f, 16f, -38f, op) }
             9 -> { fx.color = Color.parseColor("#38BDF8"); c.drawRect(-22f, -14f, 22f, -2f, fx); c.drawRect(-22f, -14f, 22f, -2f, op) }
         }
-
         val eyeShift = dir * 5f
-        if (type == 0) {
-            c.drawCircle(eyeShift, -7f, 12f, wp); c.drawCircle(eyeShift, -7f, 12f, op)
-            c.drawCircle(eyeShift + dir * 2f, -7f, 5.5f, pp)
-        } else if (type != 9) {
-            c.drawCircle(-10f + eyeShift, -7f, 7.5f, wp); c.drawCircle(10f + eyeShift, -7f, 7.5f, wp)
-            c.drawCircle(-9f + eyeShift, -7f, 3.8f, pp); c.drawCircle(11f + eyeShift, -7f, 3.8f, pp)
-        }
+        if (type == 0) { c.drawCircle(eyeShift, -7f, 12f, wp); c.drawCircle(eyeShift, -7f, 12f, op); c.drawCircle(eyeShift + dir * 2f, -7f, 5.5f, pp) }
+        else if (type != 9) { c.drawCircle(-10f + eyeShift, -7f, 7.5f, wp); c.drawCircle(10f + eyeShift, -7f, 7.5f, wp); c.drawCircle(-9f + eyeShift, -7f, 3.8f, pp); c.drawCircle(11f + eyeShift, -7f, 3.8f, pp) }
         c.drawArc(-7f + eyeShift, 2f, 7f + eyeShift, 11f, 10f, 160f, false, op)
-
-        if (isKilling) {
-            fx.color = Color.RED; c.drawText("⚡POW!", -32f, -48f, fx)
-        } else if (isActing) {
+        if (isKilling) { fx.color = Color.RED; c.drawText("⚡POW!", -32f, -48f, fx) }
+        else if (isActing) {
+            when (type) {
+                0 -> { fx.color = Color.RED; c.drawLine(eyeShift, -7f, eyeShift + dir * 55f, -7f, fx) }
+                1 -> { fx.color = Color.parseColor("#F97316"); c.drawText("🔥 🔥", -26f, -45f, fx) }
 class OverlayService : Service() {
     private lateinit var wm: WindowManager
     private val handler = Handler(Looper.getMainLooper())
@@ -190,14 +160,9 @@ class OverlayService : Service() {
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
-                Intent.ACTION_SCREEN_OFF -> {
-                    isScreenOn = false
-                    handler.removeCallbacks(loopRunnable)
-                    if (screenSaverMode) showLockScreenSaver()
-                }
+                Intent.ACTION_SCREEN_OFF -> { isScreenOn = false; handler.removeCallbacks(loopRunnable); if (screenSaverMode) showLockScreenSaver() }
                 Intent.ACTION_SCREEN_ON -> {
-                    isScreenOn = true
-                    handler.post(loopRunnable)
+                    isScreenOn = true; handler.post(loopRunnable)
                     val km = getSystemService(KEYGUARD_SERVICE) as KeyguardManager
                     if (screenSaverMode && km.isKeyguardLocked) showLockScreenSaver()
                 }
@@ -207,32 +172,18 @@ class OverlayService : Service() {
     }
 
     private fun showLockScreenSaver() {
-        val lockIntent = Intent(this, LockScreenActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        }
+        val lockIntent = Intent(this, LockScreenActivity::class.java).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val pi = PendingIntent.getActivity(this, 99, lockIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val ch = NotificationChannel("sp_lock", "Slime Lock Saver", NotificationManager.IMPORTANCE_HIGH)
-            val nm = getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(ch)
-            val notif = Notification.Builder(this, "sp_lock")
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle("Slime Pets Ekran Koruyucu")
-                .setFullScreenIntent(pi, true)
-                .build()
+            val nm = getSystemService(NotificationManager::class.java); nm.createNotificationChannel(ch)
+            val notif = Notification.Builder(this, "sp_lock").setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("Slime Pets Ekran Koruyucu").setFullScreenIntent(pi, true).build()
             nm.notify(99, notif)
         }
         try { startActivity(lockIntent) } catch (e: Exception) {}
     }
 
-    inner class SlimeUnit(
-        val type: Int, val color: Int, var x: Float, var y: Float, var vx: Float, var vy: Float,
-        val isHunter: Boolean, var isAlive: Boolean = true, var facingRight: Boolean = true,
-        var bounce: Float = 0f, var ventCd: Int = 90, var killCd: Int = 150, var inVent: Int = 0,
-        var actionTimer: Int = 0, var killAnimTimer: Int = 0, var isDragged: Boolean = false,
-        val view: SlimeView, val params: WindowManager.LayoutParams
-    )
-
+    inner class SlimeUnit(val type: Int, val color: Int, var x: Float, var y: Float, var vx: Float, var vy: Float, val isHunter: Boolean, var isAlive: Boolean = true, var facingRight: Boolean = true, var bounce: Float = 0f, var ventCd: Int = 90, var killCd: Int = 150, var inVent: Int = 0, var actionTimer: Int = 0, var killAnimTimer: Int = 0, var isDragged: Boolean = false, val view: SlimeView, val params: WindowManager.LayoutParams)
     inner class VentUnit(val x: Float, val y: Float, var timer: Int = 0, val view: VentView, val params: WindowManager.LayoutParams)
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -240,10 +191,7 @@ class OverlayService : Service() {
     override fun onCreate() {
         super.onCreate()
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
-        val filter = IntentFilter().apply {
-            addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT)
-        }
-        registerReceiver(screenReceiver, filter)
+        registerReceiver(screenReceiver, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT) })
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val ch = NotificationChannel("sp_ch", "Slime Pets", NotificationManager.IMPORTANCE_LOW)
             getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
@@ -258,34 +206,22 @@ class OverlayService : Service() {
         sizeScale = ((intent?.getIntExtra("SIZE_PERCENT", 100) ?: 100).coerceIn(50, 160)) / 100f
         screenSaverMode = intent?.getBooleanExtra("SCREEN_SAVER", true) ?: true
         boxSize = (160 * sizeScale).toInt()
-
-        LockScreenActivity.sharedSelected = selected
-        LockScreenActivity.sharedAlpha = alphaFactor
-        LockScreenActivity.sharedScale = sizeScale
-
-        val dm = resources.displayMetrics
-        screenW = dm.widthPixels; screenH = dm.heightPixels
-
+        LockScreenActivity.sharedSelected = selected; LockScreenActivity.sharedAlpha = alphaFactor; LockScreenActivity.sharedScale = sizeScale
+        val dm = resources.displayMetrics; screenW = dm.widthPixels; screenH = dm.heightPixels
         val m = 130f
         for (c in listOf(Pair(m, m + 100f), Pair(screenW - m, m + 100f), Pair(m, screenH - m - 100f), Pair(screenW - m, screenH - m - 100f))) {
-            val vv = VentView(this)
-            val vp = makeParams(120, 80, (c.first - 60).toInt(), (c.second - 40).toInt(), false)
+            val vv = VentView(this); val vp = makeParams(120, 80, (c.first - 60).toInt(), (c.second - 40).toInt(), false)
             wm.addView(vv, vp); vents.add(VentUnit(c.first, c.second, 0, vv, vp))
         }
-
         for (idx in selected.indices) {
             val heroType = selected[idx] % SlimeDrawer.colors.size
             val sv = SlimeView(this)
-            val sx = Random.nextFloat() * (screenW - 220f) + 110f
-            val sy = Random.nextFloat() * (screenH - 350f) + 150f
+            val sx = Random.nextFloat() * (screenW - 220f) + 110f; val sy = Random.nextFloat() * (screenH - 350f) + 150f
             val sp = makeParams(boxSize, boxSize, (sx - boxSize / 2).toInt(), (sy - boxSize / 2).toInt(), true)
-            val a = Random.nextFloat() * 2 * Math.PI
-            val spd = 5f + Random.nextFloat() * 2.5f
+            val a = Random.nextFloat() * 2 * Math.PI; val spd = 5f + Random.nextFloat() * 2.5f
             val unit = SlimeUnit(heroType, SlimeDrawer.colors[heroType], sx, sy, (cos(a) * spd).toFloat(), (sin(a) * spd).toFloat(), idx == 0, view = sv, params = sp)
-            sv.unit = unit
-            wm.addView(sv, sp); heroes.add(unit)
+            sv.unit = unit; wm.addView(sv, sp); heroes.add(unit)
         }
-
         if (isScreenOn) handler.post(loopRunnable)
         return START_NOT_STICKY
     }
@@ -296,152 +232,68 @@ class OverlayService : Service() {
         return WindowManager.LayoutParams(w, h, type, flags, PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.START; this.x = x; this.y = y }
     }
 
-    private val loopRunnable = object : Runnable {
-        override fun run() {
-            if (!isScreenOn) return
-            updateSimulation()
-            handler.postDelayed(this, 33)
-        }
-    }
+    private val loopRunnable = object : Runnable { override fun run() { if (isScreenOn) { updateSimulation(); handler.postDelayed(this, 33) } } }
 
     private fun updateSimulation() {
-        for (v in vents) {
-            if (v.timer > 0) { v.timer--; if (v.view.visibility != View.VISIBLE) v.view.visibility = View.VISIBLE }
-            else if (v.view.visibility != View.INVISIBLE) v.view.visibility = View.INVISIBLE
-        }
-
+        for (v in vents) { if (v.timer > 0) { v.timer--; if (v.view.visibility != View.VISIBLE) v.view.visibility = View.VISIBLE } else if (v.view.visibility != View.INVISIBLE) v.view.visibility = View.INVISIBLE }
         val aliveCount = heroes.count { it.isAlive }
         if (heroes.size > 1 && aliveCount == 1) {
             if (reviveTimer < 0) reviveTimer = 600
-            else if (--reviveTimer == 0) {
-                for (h in heroes) { h.isAlive = true; h.actionTimer = 0; h.killAnimTimer = 0 }
-                reviveTimer = -1
-            }
+            else if (--reviveTimer == 0) { for (h in heroes) { h.isAlive = true; h.actionTimer = 0; h.killAnimTimer = 0 }; reviveTimer = -1 }
         } else reviveTimer = -1
 
         val pad = (75f * sizeScale).coerceAtLeast(50f)
         for (h in heroes) {
             if (!h.isAlive) { h.view.invalidate(); continue }
             if (h.isDragged) continue
-            if (h.ventCd > 0) h.ventCd--
-            if (h.killCd > 0) h.killCd--
-            if (h.killAnimTimer > 0) h.killAnimTimer--
-
-            if (h.inVent > 0) {
-                if (--h.inVent == 0 && vents.isNotEmpty()) {
-                    val tv = vents.random(); h.x = tv.x; h.y = tv.y; tv.timer = 35; h.ventCd = 200; h.view.visibility = View.VISIBLE
-                }
-                continue
-            }
-
-            if (h.actionTimer > 0) {
-                h.actionTimer--; h.bounce += 0.45f
-                h.view.invalidate(); continue
-            } else if (Random.nextInt(140) == 1) {
-                h.actionTimer = 70
-                continue
-            }
-
-            if (Random.nextInt(80) < 2) {
-                val a = Random.nextFloat() * 2 * Math.PI; val s = hypot(h.vx.toDouble(), h.vy.toDouble())
-                h.vx = (cos(a) * s).toFloat(); h.vy = (sin(a) * s).toFloat()
-            }
-
+            if (h.ventCd > 0) h.ventCd--; if (h.killCd > 0) h.killCd--; if (h.killAnimTimer > 0) h.killAnimTimer--
+            if (h.inVent > 0) { if (--h.inVent == 0 && vents.isNotEmpty()) { val tv = vents.random(); h.x = tv.x; h.y = tv.y; tv.timer = 35; h.ventCd = 200; h.view.visibility = View.VISIBLE }; continue }
+            if (h.actionTimer > 0) { h.actionTimer--; h.bounce += 0.45f; h.view.invalidate(); continue } else if (Random.nextInt(140) == 1) { h.actionTimer = 70; continue }
+            if (Random.nextInt(80) < 2) { val a = Random.nextFloat() * 2 * Math.PI; val s = hypot(h.vx.toDouble(), h.vy.toDouble()); h.vx = (cos(a) * s).toFloat(); h.vy = (sin(a) * s).toFloat() }
             h.x += h.vx; h.y += h.vy; h.bounce += 0.32f
             if (h.x < pad) { h.x = pad; h.vx = -h.vx } else if (h.x > screenW - pad) { h.x = screenW - pad; h.vx = -h.vx }
             if (h.y < pad + 80f) { h.y = pad + 80f; h.vy = -h.vy } else if (h.y > screenH - pad - 80f) { h.y = screenH - pad - 80f; h.vy = -h.vy }
             h.facingRight = h.vx >= 0
-
-            if (h.ventCd == 0) {
-                for (v in vents) {
-                    if (hypot((h.x - v.x).toDouble(), (h.y - v.y).toDouble()) < 55.0 && Random.nextInt(100) < 12) {
-                        h.inVent = 40; v.timer = 35; h.view.visibility = View.INVISIBLE; break
-                    }
-                }
-            }
-
-            if (h.isHunter && h.killCd == 0) {
-                for (t in heroes) {
-                    if (t !== h && t.isAlive && t.inVent <= 0 && !t.isDragged && hypot((h.x - t.x).toDouble(), (h.y - t.y).toDouble()) < 85.0 * sizeScale) {
-                        h.x = t.x; h.y = t.y; t.isAlive = false; h.killCd = 160; h.killAnimTimer = 25; break
-                    }
-                }
-            }
-
+            if (h.ventCd == 0) for (v in vents) if (hypot((h.x - v.x).toDouble(), (h.y - v.y).toDouble()) < 55.0 && Random.nextInt(100) < 12) { h.inVent = 40; v.timer = 35; h.view.visibility = View.INVISIBLE; break }
+            if (h.isHunter && h.killCd == 0) for (t in heroes) if (t !== h && t.isAlive && t.inVent <= 0 && !t.isDragged && hypot((h.x - t.x).toDouble(), (h.y - t.y).toDouble()) < 85.0 * sizeScale) { h.x = t.x; h.y = t.y; t.isAlive = false; h.killCd = 160; h.killAnimTimer = 25; break }
             h.params.x = (h.x - boxSize / 2).toInt(); h.params.y = (h.y - boxSize / 2).toInt()
             try { wm.updateViewLayout(h.view, h.params) } catch (e: Exception) {}
             h.view.invalidate()
         }
     }
 
-    private fun clearAllViews() {
-        handler.removeCallbacks(loopRunnable)
-        for (h in heroes) { try { wm.removeView(h.view) } catch (e: Exception) {} }
-        for (v in vents) { try { wm.removeView(v.view) } catch (e: Exception) {} }
-        heroes.clear(); vents.clear()
-    }
+    private fun clearAllViews() { handler.removeCallbacks(loopRunnable); for (h in heroes) try { wm.removeView(h.view) } catch (e: Exception) {}; for (v in vents) try { wm.removeView(v.view) } catch (e: Exception) {}; heroes.clear(); vents.clear() }
+    override fun onDestroy() { try { unregisterReceiver(screenReceiver) } catch (e: Exception) {}; clearAllViews(); super.onDestroy() }
 
-    override fun onDestroy() {
-        try { unregisterReceiver(screenReceiver) } catch (e: Exception) {}
-        clearAllViews()
-        super.onDestroy()
-    }
-
-        inner class VentView(ctx: Context) : View(ctx) {
+    inner class VentView(ctx: Context) : View(ctx) {
         private val vp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#334155"); style = Paint.Style.FILL }
         private val hp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0F172A"); style = Paint.Style.FILL }
         private val op = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; style = Paint.Style.STROKE; strokeWidth = 4f }
-        override fun onDraw(c: Canvas) {
-            val a = (255 * alphaFactor).toInt(); vp.alpha = a; hp.alpha = a; op.alpha = a
-            c.drawRoundRect(10f, 10f, 110f, 70f, 14f, 14f, vp); c.drawRoundRect(10f, 10f, 110f, 70f, 14f, 14f, op)
-            c.drawRoundRect(22f, 20f, 98f, 60f, 8f, 8f, hp)
-        }
+        override fun onDraw(c: Canvas) { val a = (255 * alphaFactor).toInt(); vp.alpha = a; hp.alpha = a; op.alpha = a; c.drawRoundRect(10f, 10f, 110f, 70f, 14f, 14f, vp); c.drawRoundRect(10f, 10f, 110f, 70f, 14f, 14f, op); c.drawRoundRect(22f, 20f, 98f, 60f, 8f, 8f, hp) }
     }
 
     inner class SlimeView(ctx: Context) : View(ctx) {
         var unit: SlimeUnit? = null
-        private var startX = 0f
-        private var startY = 0f
-        private var origX = 0
-        private var origY = 0
-
+        private var startX = 0f; private var startY = 0f; private var origX = 0; private var origY = 0
         override fun dispatchTouchEvent(e: MotionEvent): Boolean {
             val u = unit ?: return false
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    u.isDragged = true
-                    startX = e.rawX
-                    startY = e.rawY
-                    origX = u.params.x
-                    origY = u.params.y
-                    return true
-                }
+                MotionEvent.ACTION_DOWN -> { u.isDragged = true; startX = e.rawX; startY = e.rawY; origX = u.params.x; origY = u.params.y; return true }
                 MotionEvent.ACTION_MOVE -> {
-                    val dx = (e.rawX - startX).toInt()
-                    val dy = (e.rawY - startY).toInt()
-                    u.params.x = origX + dx
-                    u.params.y = origY + dy
-                    u.x = u.params.x + boxSize / 2f
-                    u.y = u.params.y + boxSize / 2f
+                    u.params.x = origX + (e.rawX - startX).toInt(); u.params.y = origY + (e.rawY - startY).toInt()
+                    u.x = u.params.x + boxSize / 2f; u.y = u.params.y + boxSize / 2f
                     try { wm.updateViewLayout(this, u.params) } catch (ex: Exception) {}
                     return true
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    u.isDragged = false
-                    return true
-                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { u.isDragged = false; return true }
             }
             return super.dispatchTouchEvent(e)
         }
-
         override fun onDraw(c: Canvas) {
             val u = unit ?: return
-            c.save()
-            c.translate(boxSize / 2f, boxSize / 2f + 8f * sizeScale)
-            c.scale(sizeScale, sizeScale)
+            c.save(); c.translate(boxSize / 2f, boxSize / 2f + 8f * sizeScale); c.scale(sizeScale, sizeScale)
             SlimeDrawer.draw(c, u.color, u.type, u.isAlive, u.facingRight, u.bounce, u.actionTimer > 0, u.killAnimTimer > 0, u.isDragged, (255 * alphaFactor).toInt())
             c.restore()
         }
     }
-}
 }
