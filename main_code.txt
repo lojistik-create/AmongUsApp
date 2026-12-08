@@ -10,23 +10,26 @@ import android.view.Gravity
 import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
+import kotlin.math.sin
 
 class MainActivity : AppCompatActivity() {
     private var langIndex = 0
-    private val subtitles = listOf("Ekran Üstü Jel Dostlar", "On-Screen Slime Pets", "Bildschirm-Schleime", "Mascotas en Pantalla")
-    private val langLabels = listOf("Dil:", "Language:", "Sprache:", "Idioma:")
-    private val sizeLabels = listOf("Boyut:", "Size:", "Größe:", "Tamaño:")
-    private val alphaLabels = listOf("Görünürlük:", "Opacity:", "Deckkraft:", "Opacidad:")
-    private val saverLabels = listOf("Ekran Koruyucu (Kilit Ekranı)", "Screen Saver (Lock Screen)", "Bildschirmschoner", "Protector de Pantalla")
-    private val startLabels = listOf("▶  BAŞLAT", "▶  START", "▶  STARTEN", "▶  INICIAR")
-    private val stopLabels = listOf("■  DURDUR", "■  STOP", "■  STOPPEN", "■  DETENER")
-    private val warnLabels = listOf("En az 1 karakter seç!", "Select at least 1!", "Mindestens 1 wählen!", "¡Elige al menos 1!")
+    private val subtitles = listOf("Ekran Üstü Etkileşimli Jel Dostlar", "Interactive On-Screen Slime Pets", "Interaktive Bildschirm-Schleime", "Mascotas Interactivas en Pantalla")
+    private val selectAllTxt = listOf("Tümünü Seç", "Select All", "Alle", "Todos")
+    private val clearAllTxt = listOf("Temizle", "Clear", "Leeren", "Limpiar")
+    private val sizeLabels = listOf("Karakter Boyutu", "Character Size", "Charaktergröße", "Tamaño")
+    private val alphaLabels = listOf("Görünürlük (Opaklık)", "Opacity", "Deckkraft", "Opacidad")
+    private val saverLabels = listOf("Kilit Ekranı Koruyucu Modu", "Lock Screen Saver Mode", "Sperrbildschirm-Modus", "Modo Pantalla de Bloqueo")
+    private val saverDesc = listOf("Telefon kilitlendiğinde ekranı uyandırdığınızda karakterler kilit ekranında görünür.", "Characters appear on your lock screen when you wake the device.", "Charaktere erscheinen auf dem Sperrbildschirm.", "Los personajes aparecen en la pantalla de bloqueo.")
+    private val startLabels = listOf("▶   DOSTLARI EKRANA SAL", "▶   LAUNCH SLIME PETS", "▶   SCHLEIME STARTEN", "▶   INICIAR MASCOTAS")
+    private val stopLabels = listOf("■   DURDUR VE KAPAT", "■   STOP & REMOVE", "■   STOPPEN", "■   DETENER")
+    private val warnLabels = listOf("En az 1 karakter seçmelisin!", "Select at least 1 character!", "Wähle mindestens 1 Charakter!", "¡Elige al menos 1 personaje!")
 
     private val heroNamesByLang = listOf(
-        listOf("Kiklop (Lazer)", "Boynuzlu (Alev)", "Tavşan (Dans)", "Kedi (Ressam)", "Kral (Altın)", "Uzaylı (Işın)", "Ninja (Takla)", "Büyücü (Balon)", "Melek (Uçuş)", "Robot (Tarama)"),
-        listOf("Cyclops (Laser)", "Horned (Fire)", "Bunny (Dance)", "Kitty (Artist)", "King (Gold)", "Alien (Pulse)", "Ninja (Spin)", "Wizard (Bubble)", "Angel (Float)", "Robot (Scan)"),
-        listOf("Zyklop (Laser)", "Gehörnt (Feuer)", "Hase (Tanz)", "Katze (Maler)", "König (Gold)", "Alien (Puls)", "Ninja (Rolle)", "Zauberer (Blase)", "Engel (Flug)", "Roboter (Scan)"),
-        listOf("Cíclope (Láser)", "Cuernos (Fuego)", "Conejo (Baile)", "Gatito (Pintor)", "Rey (Oro)", "Alien (Pulso)", "Ninja (Giro)", "Mago (Burbuja)", "Ángel (Vuelo)", "Robot (Escáner)")
+        listOf("Kiklop • Lazer Işını", "Boynuzlu • Alev Saçar", "Tavşan • Müzik & Dans", "Kedi • Kalp Çizer", "Kral • Altın Zıplayış", "Uzaylı • Işınlanma", "Ninja • Gölge Takla", "Büyücü • Sihirli Balon", "Melek • Havada Süzülüş", "Robot • Lazer Tarama"),
+        listOf("Cyclops • Laser Beam", "Horned • Fire Blast", "Bunny • Music & Dance", "Kitty • Draws Hearts", "King • Gold Jump", "Alien • Teleport Pulse", "Ninja • Shadow Spin", "Wizard • Magic Bubbles", "Angel • Sky Float", "Robot • Laser Scan"),
+        listOf("Zyklop • Laserstrahl", "Gehörnt • Feuerstoß", "Hase • Musik & Tanz", "Katze • Malt Herzen", "König • Goldsprung", "Alien • Teleport", "Ninja • Schattenrolle", "Zauberer • Magieblasen", "Engel • Schweben", "Roboter • Laserscan"),
+        listOf("Cíclope • Rayo Láser", "Cuernos • Fuego", "Conejito • Baile", "Gatito • Dibuja Corazones", "Rey • Salto Dorado", "Alienígena • Pulso", "Ninja • Giro Rápido", "Mago • Burbujas", "Ángel • Vuelo", "Robot • Escáner")
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,90 +37,129 @@ class MainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences("slime_prefs", MODE_PRIVATE)
         langIndex = prefs.getInt("LANG", 0)
 
-        val root = ScrollView(this).apply { setBackgroundColor(Color.parseColor("#0B1120")) }
-        val mainBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(40, 50, 40, 50) }
+        val root = ScrollView(this).apply { setBackgroundColor(Color.parseColor("#060B19")) }
+        val mainBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(42, 48, 42, 60) }
 
-        val headerCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; setPadding(36, 30, 36, 30)
-            background = GradientDrawable().apply { setColor(Color.parseColor("#1E293B")); cornerRadius = 26f }
+        // Premium Gradient Başlık Kartı
+        val headerGrad = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#1E1B4B"), Color.parseColor("#0F172A"), Color.parseColor("#0C4A6E"))).apply {
+            cornerRadius = 34f
+            setStroke(2, Color.parseColor("#38BDF8"))
         }
-        val txtTitle = TextView(this).apply { text = "Slime Pets"; textSize = 25f; setTextColor(Color.parseColor("#38BDF8")); typeface = Typeface.DEFAULT_BOLD }
-        val txtSub = TextView(this).apply { text = subtitles[langIndex]; textSize = 14f; setTextColor(Color.parseColor("#94A3B8")); setPadding(0, 6, 0, 18) }
+        val headerCard = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(40, 36, 40, 36); background = headerGrad }
 
-        val langRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val txtLang = TextView(this).apply { text = langLabels[langIndex]; textSize = 14f; setTextColor(Color.WHITE); setPadding(0, 0, 16, 0) }
+        val topBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val txtTitle = TextView(this).apply {
+            text = "✦ SLIME PETS"; textSize = 24f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        }
         val spinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("🇹🇷 Türkçe", "🇬🇧 English", "🇩🇪 Deutsch", "🇪🇸 Español"))
-            setSelection(langIndex); setBackgroundColor(Color.parseColor("#334155"))
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("🇹🇷 TR", "🇬🇧 EN", "🇩🇪 DE", "🇪🇸 ES"))
+            setSelection(langIndex)
+            background = GradientDrawable().apply { setColor(Color.parseColor("#1E293B")); cornerRadius = 18f }
         }
-        langRow.addView(txtLang); langRow.addView(spinner)
-        headerCard.addView(txtTitle); headerCard.addView(txtSub); headerCard.addView(langRow)
+        topBar.addView(txtTitle); topBar.addView(spinner)
+
+        val txtSub = TextView(this).apply { text = subtitles[langIndex]; textSize = 14f; setTextColor(Color.parseColor("#7DD3FC")); setPadding(0, 8, 0, 24) }
+        val stageView = LiveStageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, 170)
+            background = GradientDrawable().apply { setColor(Color.parseColor("#090F1E")); cornerRadius = 22f; setStroke(1, Color.parseColor("#1E293B")) }
+        }
+        headerCard.addView(topBar); headerCard.addView(txtSub); headerCard.addView(stageView)
         mainBox.addView(headerCard)
-        val listCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; setPadding(20, 20, 20, 20)
-            background = GradientDrawable().apply { setColor(Color.parseColor("#1E293B")); cornerRadius = 26f }
+        // Hızlı Seçim Barı
+        val quickBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 24; bottomMargin = 8 }
         }
-        val listLp = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 24 }
+        val btnAll = TextView(this).apply {
+            text = selectAllTxt[langIndex]; textSize = 13f; setTextColor(Color.parseColor("#38BDF8")); typeface = Typeface.DEFAULT_BOLD
+            setPadding(24, 12, 24, 12); background = GradientDrawable().apply { setColor(Color.parseColor("#1E293B")); cornerRadius = 16f }
+        }
+        val btnNone = TextView(this).apply {
+            text = clearAllTxt[langIndex]; textSize = 13f; setTextColor(Color.parseColor("#F87171")); typeface = Typeface.DEFAULT_BOLD
+            setPadding(24, 12, 24, 12); background = GradientDrawable().apply { setColor(Color.parseColor("#1E293B")); cornerRadius = 16f }
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { leftMargin = 14 }
+        }
+        quickBar.addView(btnAll); quickBar.addView(btnNone)
+        mainBox.addView(quickBar)
+
+        // Karakter Kartları
         val checkBoxes = mutableListOf<CheckBox>()
         for (i in 0 until 10) {
-            val itemRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(14, 10, 14, 10)
-                background = GradientDrawable().apply { setColor(Color.parseColor("#0F172A")); cornerRadius = 16f }
+            val itemCard = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(18, 12, 22, 12)
+                background = GradientDrawable().apply { setColor(Color.parseColor("#111827")); cornerRadius = 22f; setStroke(1, Color.parseColor("#1F2937")) }
             }
-            val rowLp = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 }
+            val itemLp = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14 }
             val preview = PreviewSlimeView(this, SlimeDrawer.colors[i], i).apply { layoutParams = LinearLayout.LayoutParams(105, 105) }
             val cb = CheckBox(this).apply {
-                text = heroNamesByLang[langIndex][i]; isChecked = (i < 4); textSize = 15f; setTextColor(Color.WHITE); setPadding(14, 0, 0, 0)
+                text = heroNamesByLang[langIndex][i]; isChecked = (i < 4); textSize = 15f; setTextColor(Color.parseColor("#F8FAFC"))
+                buttonTintList = android.content.res.ColorStateList.valueOf(SlimeDrawer.colors[i])
+                setPadding(16, 0, 0, 0); layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             }
-            checkBoxes.add(cb); itemRow.addView(preview); itemRow.addView(cb); listCard.addView(itemRow, rowLp)
+            itemCard.setOnClickListener { cb.isChecked = !cb.isChecked }
+            checkBoxes.add(cb); itemCard.addView(preview); itemCard.addView(cb)
+            mainBox.addView(itemCard, itemLp)
         }
-        mainBox.addView(listCard, listLp)
 
+        btnAll.setOnClickListener { checkBoxes.forEach { it.isChecked = true } }
+        btnNone.setOnClickListener { checkBoxes.forEach { it.isChecked = false } }
+
+        // Ayarlar Kartı
         val settingsCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; setPadding(32, 28, 32, 28)
-            background = GradientDrawable().apply { setColor(Color.parseColor("#1E293B")); cornerRadius = 26f }
+            orientation = LinearLayout.VERTICAL; setPadding(36, 32, 36, 32)
+            background = GradientDrawable().apply { setColor(Color.parseColor("#111827")); cornerRadius = 28f; setStroke(1, Color.parseColor("#1F2937")) }
         }
-        val setLp = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 24 }
+        val setLp = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 16 }
 
-        val txtSize = TextView(this).apply { text = "${sizeLabels[langIndex]} %100"; textSize = 15f; setTextColor(Color.WHITE) }
-        val seekSize = SeekBar(this).apply { max = 110; progress = 50; setPadding(0, 14, 0, 24) }
+        val txtSize = TextView(this).apply { text = "${sizeLabels[langIndex]}: %100"; textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE) }
+        val seekSize = SeekBar(this).apply { max = 110; progress = 50; setPadding(0, 14, 0, 26) }
         seekSize.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(s: SeekBar?, p: Int, f: Boolean) { txtSize.text = "${sizeLabels[langIndex]} %${p + 50}" }
+            override fun onProgressChanged(s: SeekBar?, p: Int, f: Boolean) { txtSize.text = "${sizeLabels[langIndex]}: %${p + 50}" }
             override fun onStartTrackingTouch(s: SeekBar?) {}
             override fun onStopTrackingTouch(s: SeekBar?) {}
         })
 
-        val txtAlpha = TextView(this).apply { text = "${alphaLabels[langIndex]} %100"; textSize = 15f; setTextColor(Color.WHITE) }
-        val seekAlpha = SeekBar(this).apply { max = 80; progress = 80; setPadding(0, 14, 0, 24) }
+        val txtAlpha = TextView(this).apply { text = "${alphaLabels[langIndex]}: %100"; textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE) }
+        val seekAlpha = SeekBar(this).apply { max = 80; progress = 80; setPadding(0, 14, 0, 26) }
         seekAlpha.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(s: SeekBar?, p: Int, f: Boolean) { txtAlpha.text = "${alphaLabels[langIndex]} %${p + 20}" }
+            override fun onProgressChanged(s: SeekBar?, p: Int, f: Boolean) { txtAlpha.text = "${alphaLabels[langIndex]}: %${p + 20}" }
             override fun onStartTrackingTouch(s: SeekBar?) {}
             override fun onStopTrackingTouch(s: SeekBar?) {}
         })
 
-        val switchSaver = Switch(this).apply { text = saverLabels[langIndex]; textSize = 15f; setTextColor(Color.parseColor("#38BDF8")); isChecked = prefs.getBoolean("SCREEN_SAVER", false) }
-        settingsCard.addView(txtSize); settingsCard.addView(seekSize); settingsCard.addView(txtAlpha); settingsCard.addView(seekAlpha); settingsCard.addView(switchSaver)
+        val switchSaver = Switch(this).apply {
+            text = saverLabels[langIndex]; textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.parseColor("#38BDF8"))
+            isChecked = prefs.getBoolean("SCREEN_SAVER", true)
+        }
+        val txtSaverSub = TextView(this).apply { text = saverDesc[langIndex]; textSize = 12f; setTextColor(Color.parseColor("#94A3B8")); setPadding(0, 6, 0, 0) }
+
+        settingsCard.addView(txtSize); settingsCard.addView(seekSize)
+        settingsCard.addView(txtAlpha); settingsCard.addView(seekAlpha)
+        settingsCard.addView(switchSaver); settingsCard.addView(txtSaverSub)
         mainBox.addView(settingsCard, setLp)
 
+        // Başlat & Durdur Butonları
+        val startGrad = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Color.parseColor("#38BDF8"), Color.parseColor("#818CF8"))).apply { cornerRadius = 26f }
         val btnStart = Button(this).apply {
-            text = startLabels[langIndex]; textSize = 16f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.parseColor("#0F172A"))
-            background = GradientDrawable().apply { setColor(Color.parseColor("#38BDF8")); cornerRadius = 22f }
+            text = startLabels[langIndex]; textSize = 16f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.parseColor("#060B19")); background = startGrad
         }
         val btnStop = Button(this).apply {
-            text = stopLabels[langIndex]; textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE)
-            background = GradientDrawable().apply { setColor(Color.parseColor("#EF4444")); cornerRadius = 22f }
+            text = stopLabels[langIndex]; textSize = 14f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.parseColor("#FCA5A5"))
+            background = GradientDrawable().apply { setColor(Color.parseColor("#1E1B24")); cornerRadius = 24f; setStroke(1, Color.parseColor("#EF4444")) }
         }
-        mainBox.addView(btnStart, LinearLayout.LayoutParams(-1, 130).apply { topMargin = 28 })
+        mainBox.addView(btnStart, LinearLayout.LayoutParams(-1, 140).apply { topMargin = 28 })
         mainBox.addView(btnStop, LinearLayout.LayoutParams(-1, 120).apply { topMargin = 16 })
         root.addView(mainBox); setContentView(root)
 
         spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
                 langIndex = pos; prefs.edit().putInt("LANG", pos).apply()
-                txtSub.text = subtitles[pos]; txtLang.text = langLabels[pos]
-                txtSize.text = "${sizeLabels[pos]} %${seekSize.progress + 50}"
-                txtAlpha.text = "${alphaLabels[pos]} %${seekAlpha.progress + 20}"
-                switchSaver.text = saverLabels[pos]; btnStart.text = startLabels[pos]; btnStop.text = stopLabels[pos]
+                txtSub.text = subtitles[pos]; btnAll.text = selectAllTxt[pos]; btnNone.text = clearAllTxt[pos]
+                txtSize.text = "${sizeLabels[pos]}: %${seekSize.progress + 50}"
+                txtAlpha.text = "${alphaLabels[pos]}: %${seekAlpha.progress + 20}"
+                switchSaver.text = saverLabels[pos]; txtSaverSub.text = saverDesc[pos]
+                btnStart.text = startLabels[pos]; btnStop.text = stopLabels[pos]
                 for (i in checkBoxes.indices) checkBoxes[i].text = heroNamesByLang[pos][i]
             }
             override fun onNothingSelected(p: AdapterView<*>?) {}
@@ -150,6 +192,22 @@ class MainActivity : AppCompatActivity() {
             c.save(); c.translate(width / 2f, height / 2f + 8f); c.scale(0.75f, 0.75f)
             SlimeDrawer.draw(c, col, type, isAlive = true, facingRight = true, bounce = 0f, isActing = false, isKilling = false, isDragged = false, alpha = 255)
             c.restore()
+        }
+    }
+
+    inner class LiveStageView(ctx: Context) : View(ctx) {
+        private var tick = 0f
+        override fun onDraw(c: Canvas) {
+            tick += 0.14f
+            val step = width / 5f
+            for (i in 0 until 4) {
+                c.save()
+                c.translate(step * (i + 1), height / 2f + 12f + sin(tick + i) * 6f)
+                c.scale(0.85f, 0.85f)
+                SlimeDrawer.draw(c, SlimeDrawer.colors[i], i, isAlive = true, facingRight = (i % 2 == 0), bounce = tick + i, isActing = true, isKilling = false, isDragged = false, alpha = 255)
+                c.restore()
+            }
+            postInvalidateDelayed(45)
         }
     }
 }
