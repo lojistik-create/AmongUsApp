@@ -19,7 +19,6 @@ class MainActivity : AppCompatActivity() {
     private val clearAllTxt = listOf("Temizle", "Clear", "Leeren", "Limpiar")
     private val sizeLabels = listOf("Karakter Boyutu", "Character Size", "Charaktergröße", "Tamaño")
     private val alphaLabels = listOf("Görünürlük (Opaklık)", "Opacity", "Deckkraft", "Opacidad")
-    private val saverBtnTxt = listOf("🌙  EKRAN KORUYUCU AYARINI AÇ", "🌙  OPEN SCREEN SAVER SETTINGS", "🌙  BILDSCHIRMSCHONER", "🌙  PROTECTOR DE PANTALLA")
     private val startLabels = listOf("▶   DOSTLARI EKRANA SAL", "▶   LAUNCH SLIME PETS", "▶   SCHLEIME STARTEN", "▶   INICIAR MASCOTAS")
     private val stopLabels = listOf("■   DURDUR VE KAPAT", "■   STOP & REMOVE", "■   STOPPEN", "■   DETENER")
     private val warnLabels = listOf("En az 1 karakter seçmelisin!", "Select at least 1 character!", "Wähle mindestens 1 Charakter!", "¡Elige al menos 1 personaje!")
@@ -84,14 +83,10 @@ class MainActivity : AppCompatActivity() {
         seekSize.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener { override fun onProgressChanged(s: SeekBar?, p: Int, f: Boolean) { txtSize.text = "${sizeLabels[langIndex]}: %${p + 50}" }; override fun onStartTrackingTouch(s: SeekBar?) {}; override fun onStopTrackingTouch(s: SeekBar?) {} })
 
         val txtAlpha = TextView(this).apply { text = "${alphaLabels[langIndex]}: %100"; textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE) }
-        val seekAlpha = SeekBar(this).apply { max = 80; progress = 80; setPadding(0, 14, 0, 26) }
+        val seekAlpha = SeekBar(this).apply { max = 80; progress = 80; setPadding(0, 14, 0, 10) }
         seekAlpha.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener { override fun onProgressChanged(s: SeekBar?, p: Int, f: Boolean) { txtAlpha.text = "${alphaLabels[langIndex]}: %${p + 20}" }; override fun onStartTrackingTouch(s: SeekBar?) {}; override fun onStopTrackingTouch(s: SeekBar?) {} })
 
-        val btnDream = Button(this).apply {
-            text = saverBtnTxt[langIndex]; textSize = 13f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.parseColor("#38BDF8"))
-            background = GradientDrawable().apply { setColor(Color.parseColor("#0F172A")); cornerRadius = 18f; setStroke(1, Color.parseColor("#38BDF8")) }
-        }
-        settingsCard.addView(txtSize); settingsCard.addView(seekSize); settingsCard.addView(txtAlpha); settingsCard.addView(seekAlpha); settingsCard.addView(btnDream, LinearLayout.LayoutParams(-1, 115))
+        settingsCard.addView(txtSize); settingsCard.addView(seekSize); settingsCard.addView(txtAlpha); settingsCard.addView(seekAlpha)
         mainBox.addView(settingsCard, setLp)
 
         val startGrad = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Color.parseColor("#38BDF8"), Color.parseColor("#818CF8"))).apply { cornerRadius = 26f }
@@ -101,16 +96,12 @@ class MainActivity : AppCompatActivity() {
         mainBox.addView(btnStop, LinearLayout.LayoutParams(-1, 120).apply { topMargin = 16 })
         root.addView(mainBox); setContentView(root)
 
-                btnDream.setOnClickListener { startActivity(Intent(this, ScreenSaverActivity::class.java)) }
-            try { startActivity(Intent(Settings.ACTION_DREAM_SETTINGS)) } catch (e: Exception) { startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS)) }
-        }
-
         spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
                 langIndex = pos; prefs.edit().putInt("LANG", pos).apply()
                 txtSub.text = subtitles[pos]; btnAll.text = selectAllTxt[pos]; btnNone.text = clearAllTxt[pos]
                 txtSize.text = "${sizeLabels[pos]}: %${seekSize.progress + 50}"; txtAlpha.text = "${alphaLabels[pos]}: %${seekAlpha.progress + 20}"
-                btnDream.text = saverBtnTxt[pos]; btnStart.text = startLabels[pos]; btnStop.text = stopLabels[pos]
+                btnStart.text = startLabels[pos]; btnStop.text = stopLabels[pos]
                 for (i in checkBoxes.indices) checkBoxes[i].text = heroNamesByLang[pos][i]
             }
             override fun onNothingSelected(p: AdapterView<*>?) {}
@@ -120,7 +111,6 @@ class MainActivity : AppCompatActivity() {
             val selected = ArrayList<Int>()
             for (i in checkBoxes.indices) if (checkBoxes[i].isChecked) selected.add(i)
             if (selected.isEmpty()) { Toast.makeText(this, warnLabels[langIndex], Toast.LENGTH_SHORT).show(); return@setOnClickListener }
-            prefs.edit().putString("SEL_STR", selected.joinToString(",")).putInt("ALPHA", seekAlpha.progress + 20).putInt("SIZE", seekSize.progress + 50).apply()
             if (!Settings.canDrawOverlays(this)) {
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             } else {
