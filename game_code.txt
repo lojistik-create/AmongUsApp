@@ -20,8 +20,7 @@ class LockScreenActivity : Activity() {
         super.onCreate(savedInstanceState)
         activeInstance = this
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            setShowWhenLocked(true)
-            setTurnScreenOn(true)
+            setShowWhenLocked(true); setTurnScreenOn(true)
         } else {
             @Suppress("DEPRECATION")
             window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
@@ -30,15 +29,11 @@ class LockScreenActivity : Activity() {
         setContentView(LockStageView(this))
     }
 
-    override fun onDestroy() {
-        if (activeInstance === this) activeInstance = null
-        super.onDestroy()
-    }
+    override fun onDestroy() { if (activeInstance === this) activeInstance = null; super.onDestroy() }
 
     inner class LockStageView(ctx: Context) : View(ctx) {
         inner class Bot(val type: Int, val col: Int, var x: Float, var y: Float, var vx: Float, var vy: Float, var bounce: Float = 0f, var act: Int = 0)
-        private val bots = mutableListOf<Bot>()
-        private var ready = false
+        private val bots = mutableListOf<Bot>(); private var ready = false
         private val bgPaint = Paint().apply { color = Color.argb(170, 6, 11, 25) }
         private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(160, 255, 255, 255); textSize = 34f; textAlign = Paint.Align.CENTER }
 
@@ -47,18 +42,14 @@ class LockScreenActivity : Activity() {
             if (!ready && w > 0 && h > 0) {
                 for (i in sharedSelected.indices) {
                     val t = sharedSelected[i] % SlimeDrawer.colors.size
-                    val a = Random.nextFloat() * 2 * Math.PI
-                    val sp = 5f + Random.nextFloat() * 2.5f
+                    val a = Random.nextFloat() * 2 * Math.PI; val sp = 5f + Random.nextFloat() * 2.5f
                     bots.add(Bot(t, SlimeDrawer.colors[t], Random.nextFloat() * (w - 200f) + 100f, Random.nextFloat() * (h - 300f) + 150f, (cos(a) * sp).toFloat(), (sin(a) * sp).toFloat()))
                 }
                 ready = true
             }
         }
 
-        override fun onTouchEvent(event: MotionEvent): Boolean {
-            if (event.action == MotionEvent.ACTION_DOWN) { finish(); return true }
-            return super.onTouchEvent(event)
-        }
+        override fun onTouchEvent(event: MotionEvent): Boolean { if (event.action == MotionEvent.ACTION_DOWN) { finish(); return true }; return super.onTouchEvent(event) }
 
         override fun onDraw(c: Canvas) {
             c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
@@ -67,10 +58,7 @@ class LockScreenActivity : Activity() {
                 if (b.act > 0) { b.act--; b.bounce += 0.45f }
                 else {
                     if (Random.nextInt(140) == 1) b.act = 65
-                    if (Random.nextInt(80) < 2) {
-                        val a = Random.nextFloat() * 2 * Math.PI; val s = hypot(b.vx.toDouble(), b.vy.toDouble())
-                        b.vx = (cos(a) * s).toFloat(); b.vy = (sin(a) * s).toFloat()
-                    }
+                    if (Random.nextInt(80) < 2) { val a = Random.nextFloat() * 2 * Math.PI; val s = hypot(b.vx.toDouble(), b.vy.toDouble()); b.vx = (cos(a) * s).toFloat(); b.vy = (sin(a) * s).toFloat() }
                     b.x += b.vx; b.y += b.vy; b.bounce += 0.32f
                     if (b.x < pad) { b.x = pad; b.vx = -b.vx } else if (b.x > width - pad) { b.x = width - pad; b.vx = -b.vx }
                     if (b.y < pad + 80f) { b.y = pad + 80f; b.vy = -b.vy } else if (b.y > height - pad - 80f) { b.y = height - pad - 80f; b.vy = -b.vy }
@@ -236,7 +224,6 @@ class OverlayService : Service() {
         if (isScreenOn) handler.post(loopRunnable)
         return START_NOT_STICKY
     }
-
     private fun makeParams(w: Int, h: Int, x: Int, y: Int, touchable: Boolean): WindowManager.LayoutParams {
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
         var flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
@@ -281,3 +268,31 @@ class OverlayService : Service() {
         private val vp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#334155"); style = Paint.Style.FILL }
         private val hp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0F172A"); style = Paint.Style.FILL }
         private val op = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; style = Paint.Style.STROKE; strokeWidth = 4f }
+        override fun onDraw(c: Canvas) { val a = (255 * alphaFactor).toInt(); vp.alpha = a; hp.alpha = a; op.alpha = a; c.drawRoundRect(10f, 10f, 110f, 70f, 14f, 14f, vp); c.drawRoundRect(10f, 10f, 110f, 70f, 14f, 14f, op); c.drawRoundRect(22f, 20f, 98f, 60f, 8f, 8f, hp) }
+    }
+
+    inner class SlimeView(ctx: Context) : View(ctx) {
+        var unit: SlimeUnit? = null
+        private var startX = 0f; private var startY = 0f; private var origX = 0; private var origY = 0
+        override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+            val u = unit ?: return false
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { u.isDragged = true; startX = e.rawX; startY = e.rawY; origX = u.params.x; origY = u.params.y; return true }
+                MotionEvent.ACTION_MOVE -> {
+                    u.params.x = origX + (e.rawX - startX).toInt(); u.params.y = origY + (e.rawY - startY).toInt()
+                    u.x = u.params.x + boxSize / 2f; u.y = u.params.y + boxSize / 2f
+                    try { wm.updateViewLayout(this, u.params) } catch (ex: Exception) {}
+                    return true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { u.isDragged = false; return true }
+            }
+            return super.dispatchTouchEvent(e)
+        }
+        override fun onDraw(c: Canvas) {
+            val u = unit ?: return
+            c.save(); c.translate(boxSize / 2f, boxSize / 2f + 8f * sizeScale); c.scale(sizeScale, sizeScale)
+            SlimeDrawer.draw(c, u.color, u.type, u.isAlive, u.facingRight, u.bounce, u.actionTimer > 0, u.killAnimTimer > 0, u.isDragged, (255 * alphaFactor).toInt())
+            c.restore()
+        }
+    }
+}
