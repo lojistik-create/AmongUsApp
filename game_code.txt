@@ -21,9 +21,9 @@ object SlimeDrawer {
     private val wp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.FILL }
     private val pp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0F172A"); style = Paint.Style.FILL }
     private val shine = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(140, 255, 255, 255); style = Paint.Style.FILL }
-    private val fx = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 26f; typeface = Typeface.DEFAULT_BOLD }
+    private val fx = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 24f; typeface = Typeface.DEFAULT_BOLD; strokeWidth = 5f }
 
-    fun draw(c: Canvas, col: Int, type: Int, isAlive: Boolean, facingRight: Boolean, bounce: Float, actionMode: Int, isDragged: Boolean, alpha: Int) {
+    fun draw(c: Canvas, col: Int, type: Int, isAlive: Boolean, facingRight: Boolean, bounce: Float, isActing: Boolean, isKilling: Boolean, isDragged: Boolean, alpha: Int) {
         bp.color = col; bp.alpha = alpha; op.alpha = alpha; wp.alpha = alpha; pp.alpha = alpha; shine.alpha = (alpha * 0.55f).toInt(); fx.alpha = alpha
 
         if (!isAlive) {
@@ -32,55 +32,90 @@ object SlimeDrawer {
             return
         }
 
+        val dir = if (facingRight) 1f else -1f
         val squash = if (isDragged) 0f else sin(bounce) * 4.5f
-        val armSwing = if (isDragged) -25f else if (actionMode == 1) sin(bounce * 3f) * 35f else sin(bounce) * 18f
-        if (actionMode == 1) c.rotate(sin(bounce * 2f) * 15f)
+        var armSwing = if (isDragged) -25f else sin(bounce) * 18f
 
+        // Karaktere özgü hareket dönüşümleri
+        if (isActing) {
+            when (type) {
+                2 -> { c.rotate(sin(bounce * 2.5f) * 20f); armSwing = sin(bounce * 4f) * 45f } // Tavşan Dansı
+                4 -> c.translate(0f, -abs(sin(bounce * 2f)) * 18f) // Kral Zıplaması
+                5 -> c.scale(1f + sin(bounce * 3f) * 0.15f, 1f - sin(bounce * 3f) * 0.15f) // Uzaylı Işınlanma Titreşimi
+                6 -> c.rotate(bounce * 90f) // Ninja Takla
+                8 -> c.translate(0f, -12f + sin(bounce * 2f) * 6f) // Melek Süzülmesi
+            }
+        }
+
+        // Melek Kanatları (Type 8)
+        if (type == 8) {
+            val flap = if (isActing) sin(bounce * 4f) * 12f else sin(bounce) * 4f
+            c.drawOval(-46f, -24f + flap, -24f, -6f + flap, wp); c.drawOval(-46f, -24f + flap, -24f, -6f + flap, op)
+            c.drawOval(24f, -24f + flap, 46f, -6f + flap, wp); c.drawOval(24f, -24f + flap, 46f, -6f + flap, op)
+        }
+
+        // Ayaklar
         val footOff = if (isDragged) 0f else sin(bounce) * 5f
         c.drawOval(-20f, 18f + footOff, -6f, 28f + footOff, bp); c.drawOval(-20f, 18f + footOff, -6f, 28f + footOff, op)
         c.drawOval(6f, 18f - footOff, 20f, 28f - footOff, bp); c.drawOval(6f, 18f - footOff, 20f, 28f - footOff, op)
 
+        // Sol ve Sağ Kollar
         c.save(); c.translate(-32f - squash, 0f); c.rotate(armSwing)
         c.drawRoundRect(-14f, -6f, 4f, 8f, 7f, 7f, bp); c.drawRoundRect(-14f, -6f, 4f, 8f, 7f, 7f, op)
-        c.drawCircle(-13f, 1f, 6f, wp); c.drawCircle(-13f, 1f, 6f, op)
-        c.restore()
+        c.drawCircle(-13f, 1f, 6f, wp); c.drawCircle(-13f, 1f, 6f, op); c.restore()
 
         c.save(); c.translate(32f + squash, 0f); c.rotate(-armSwing)
         c.drawRoundRect(-4f, -6f, 14f, 8f, 7f, 7f, bp); c.drawRoundRect(-4f, -6f, 14f, 8f, 7f, 7f, op)
         c.drawCircle(13f, 1f, 6f, wp); c.drawCircle(13f, 1f, 6f, op)
-        if (actionMode == 2) {
-            fx.color = Color.parseColor("#F59E0B")
-            c.drawRect(11f, -18f, 16f, 2f, fx); c.drawRect(11f, -18f, 16f, 2f, op)
-        }
+        if (isActing && type == 3) { fx.color = Color.parseColor("#F59E0B"); c.drawRect(11f, -18f, 16f, 2f, fx); c.drawRect(11f, -18f, 16f, 2f, op) }
+        if (isActing && type == 7) { fx.color = Color.parseColor("#A855F7"); c.drawLine(13f, 2f, 24f, -20f, fx) }
         c.restore()
 
+        // Ana Gövde
         val body = RectF(-32f - squash, -30f + squash, 32f + squash, 22f)
         c.drawRoundRect(body, 30f, 24f, bp); c.drawRoundRect(body, 30f, 24f, op)
         c.drawOval(-20f - squash, -22f + squash, -6f - squash, -12f + squash, shine)
 
-        when (type % 3) {
-            0 -> { c.drawCircle(-18f, -30f, 7f, wp); c.drawCircle(-18f, -30f, 7f, op); c.drawCircle(18f, -30f, 7f, wp); c.drawCircle(18f, -30f, 7f, op) }
-            1 -> {
-                c.drawOval(-22f, -48f, -9f, -24f, bp); c.drawOval(-22f, -48f, -9f, -24f, op)
-                c.drawOval(9f, -48f, 22f, -24f, bp); c.drawOval(9f, -48f, 22f, -24f, op)
-            }
-            2 -> { fx.color = Color.parseColor("#FDE047"); c.drawRect(-12f, -41f, 12f, -28f, fx); c.drawRect(-12f, -41f, 12f, -28f, op) }
+        // 10 Karaktere Özgü Başlık / Aksesuar
+        when (type) {
+            1 -> { c.drawCircle(-18f, -30f, 7f, wp); c.drawCircle(-18f, -30f, 7f, op); c.drawCircle(18f, -30f, 7f, wp); c.drawCircle(18f, -30f, 7f, op) } // Boynuz
+            2 -> { c.drawOval(-22f, -50f, -9f, -24f, bp); c.drawOval(-22f, -50f, -9f, -24f, op); c.drawOval(9f, -50f, 22f, -24f, bp); c.drawOval(9f, -50f, 22f, -24f, op) } // Tavşan Kulak
+            3 -> { c.drawCircle(-18f, -32f, 9f, bp); c.drawCircle(-18f, -32f, 9f, op); c.drawCircle(18f, -32f, 9f, bp); c.drawCircle(18f, -32f, 9f, op) } // Kedi Kulak
+            4 -> { fx.color = Color.parseColor("#FDE047"); c.drawRect(-14f, -42f, 14f, -28f, fx); c.drawRect(-14f, -42f, 14f, -28f, op) } // Kral Tacı
+            5 -> { c.drawLine(0f, -30f, 0f, -46f, op); fx.color = Color.parseColor("#22C55E"); c.drawCircle(0f, -48f, 6f, fx); c.drawCircle(0f, -48f, 6f, op) } // Uzaylı Anten
+            6 -> { fx.color = Color.RED; c.drawRect(-31f, -22f, 31f, -15f, fx); c.drawRect(-31f, -22f, 31f, -15f, op) } // Ninja Bandana
+            7 -> { fx.color = Color.parseColor("#4C1D95"); c.drawOval(-24f, -36f, 24f, -26f, fx); c.drawRect(-12f, -50f, 12f, -30f, fx) } // Büyücü Şapka
+            8 -> { fx.color = Color.parseColor("#FACC15"); c.drawOval(-16f, -46f, 16f, -38f, op) } // Melek Halesi
+            9 -> { fx.color = Color.parseColor("#38BDF8"); c.drawRect(-22f, -14f, 22f, -2f, fx); c.drawRect(-22f, -14f, 22f, -2f, op) } // Robot Vizör
         }
 
-        val eyeShift = if (facingRight) 5f else -5f
+        // Gözler ve Ağız
+        val eyeShift = dir * 5f
         if (type == 0) {
             c.drawCircle(eyeShift, -7f, 12f, wp); c.drawCircle(eyeShift, -7f, 12f, op)
-            c.drawCircle(eyeShift + 2f, -7f, 5.5f, pp)
-        } else {
+            c.drawCircle(eyeShift + dir * 2f, -7f, 5.5f, pp)
+        } else if (type != 9) {
             c.drawCircle(-10f + eyeShift, -7f, 7.5f, wp); c.drawCircle(10f + eyeShift, -7f, 7.5f, wp)
             c.drawCircle(-9f + eyeShift, -7f, 3.8f, pp); c.drawCircle(11f + eyeShift, -7f, 3.8f, pp)
         }
         c.drawArc(-7f + eyeShift, 2f, 7f + eyeShift, 11f, 10f, 160f, false, op)
 
-        when (actionMode) {
-            1 -> { fx.color = Color.parseColor("#38BDF8"); c.drawText("♪ ♫", -20f, -45f, fx) }
-            2 -> { fx.color = Color.parseColor("#F472B6"); c.drawText("♥ ★", -20f, -45f, fx) }
-            3 -> { fx.color = Color.RED; c.drawText("⚡POW!", -30f, -45f, fx) }
+        // Özel Yetenek Görsel Efektleri
+        if (isKilling) {
+            fx.color = Color.RED; c.drawText("⚡POW!", -32f, -48f, fx)
+        } else if (isActing) {
+            when (type) {
+                0 -> { fx.color = Color.RED; c.drawLine(eyeShift, -7f, eyeShift + dir * 55f, -7f, fx) } // Kiklop Lazer Işını
+                1 -> { fx.color = Color.parseColor("#F97316"); c.drawText("🔥 🔥", -26f, -45f, fx) } // Boynuzlu Alev
+                2 -> { fx.color = Color.parseColor("#38BDF8"); c.drawText("♪ ♫", -20f, -54f, fx) } // Tavşan Müzik
+                3 -> { fx.color = Color.parseColor("#F472B6"); c.drawText("♥ ★", -20f, -48f, fx) } // Kedi Resim
+                4 -> { fx.color = Color.parseColor("#FACC15"); c.drawText("💰✨", -22f, -50f, fx) } // Kral Altın
+                5 -> { fx.color = Color.parseColor("#4ADE80"); c.drawText("((🛸))", -26f, -54f, fx) } // Uzaylı Sinyal
+                6 -> { fx.color = Color.LTGRAY; c.drawText("✦ ✦", -22f, -45f, fx) } // Ninja Shuriken
+                7 -> { fx.color = Color.parseColor("#C084FC"); c.drawText("🫧✨", -22f, -55f, fx) } // Büyücü Baloncuk
+                8 -> { fx.color = Color.parseColor("#FEF08A"); c.drawText("✧ ✧", -22f, -52f, fx) } // Melek Işığı
+                9 -> { fx.color = Color.CYAN; c.drawText("[SCAN]", -28f, -42f, fx) } // Robot Tarama
+            }
         }
     }
 }
@@ -106,7 +141,7 @@ class OverlayService : Service() {
         val type: Int, val color: Int, var x: Float, var y: Float, var vx: Float, var vy: Float,
         val isHunter: Boolean, var isAlive: Boolean = true, var facingRight: Boolean = true,
         var bounce: Float = 0f, var ventCd: Int = 90, var killCd: Int = 150, var inVent: Int = 0,
-        var actionMode: Int = 0, var actionTimer: Int = 0, var isDragged: Boolean = false,
+        var actionTimer: Int = 0, var killAnimTimer: Int = 0, var isDragged: Boolean = false,
         val view: SlimeView, val params: WindowManager.LayoutParams
     )
 
@@ -184,7 +219,7 @@ class OverlayService : Service() {
         if (heroes.size > 1 && aliveCount == 1) {
             if (reviveTimer < 0) reviveTimer = 600
             else if (--reviveTimer == 0) {
-                for (h in heroes) { h.isAlive = true; h.actionMode = 0 }
+                for (h in heroes) { h.isAlive = true; h.actionTimer = 0; h.killAnimTimer = 0 }
                 reviveTimer = -1
             }
         } else reviveTimer = -1
@@ -195,6 +230,7 @@ class OverlayService : Service() {
             if (h.isDragged) continue
             if (h.ventCd > 0) h.ventCd--
             if (h.killCd > 0) h.killCd--
+            if (h.killAnimTimer > 0) h.killAnimTimer--
 
             if (h.inVent > 0) {
                 if (--h.inVent == 0 && vents.isNotEmpty()) {
@@ -205,10 +241,10 @@ class OverlayService : Service() {
 
             if (h.actionTimer > 0) {
                 h.actionTimer--; h.bounce += 0.45f
-                if (h.actionTimer == 0) h.actionMode = 0
                 h.view.invalidate(); continue
-            } else if (Random.nextInt(220) == 1) {
-                h.actionMode = if (h.type % 2 == 0) 1 else 2; h.actionTimer = 75; continue
+            } else if (Random.nextInt(140) == 1) {
+                h.actionTimer = 70
+                continue
             }
 
             if (Random.nextInt(80) < 2) {
@@ -232,7 +268,7 @@ class OverlayService : Service() {
             if (h.isHunter && h.killCd == 0) {
                 for (t in heroes) {
                     if (t !== h && t.isAlive && t.inVent <= 0 && !t.isDragged && hypot((h.x - t.x).toDouble(), (h.y - t.y).toDouble()) < 85.0 * sizeScale) {
-                        h.x = t.x; h.y = t.y; t.isAlive = false; h.killCd = 160; h.actionMode = 3; h.actionTimer = 25; break
+                        h.x = t.x; h.y = t.y; t.isAlive = false; h.killCd = 160; h.killAnimTimer = 25; break
                     }
                 }
             }
@@ -283,14 +319,4 @@ class OverlayService : Service() {
             }
             return false
         }
-        override fun onDraw(c: Canvas) {
-            val u = unit ?: return
-            c.save()
-            c.translate(boxSize / 2f, boxSize / 2f + 8f * sizeScale)
-            c.scale(sizeScale, sizeScale)
-            SlimeDrawer.draw(c, u.color, u.type, u.isAlive, u.facingRight, u.bounce, u.actionMode, u.isDragged, (255 * alphaFactor).toInt())
-            c.restore()
-        }
-    }
-}
 
