@@ -4,7 +4,6 @@ os.makedirs("app/src/main/java/com/example/slimepets", exist_ok=True)
 os.makedirs("app/src/main/res/drawable", exist_ok=True)
 open("gradle.properties", "w").write("android.useAndroidX=true\norg.gradle.jvmargs=-Xmx2048m\n")
 
-# Google Play AAB imzası için otomatik anahtar oluşturucu
 if not os.path.exists("app/release.keystore"):
     subprocess.run([
         "keytool", "-genkeypair", "-v", "-keystore", "app/release.keystore",
@@ -26,7 +25,7 @@ open("build.gradle", "w").write("""plugins {
 open("app/build.gradle", "w").write("""plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
 android {
     namespace 'com.example.slimepets'; compileSdk 34
-    defaultConfig { applicationId "com.example.slimepets"; minSdk 26; targetSdk 34; versionCode 2; versionName "1.1" }
+    defaultConfig { applicationId "com.example.slimepets"; minSdk 26; targetSdk 34; versionCode 3; versionName "1.2" }
     signingConfigs {
         release {
             storeFile file("release.keystore"); storePassword "slime1234"; keyAlias "slimekey"; keyPassword "slime1234"
@@ -56,10 +55,12 @@ open("app/src/main/AndroidManifest.xml", "w").write(f"""<?xml version="1.0" enco
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
     <application android:allowBackup="true" android:icon="@drawable/ic_slime_launcher" android:label="Slime Pets" android:theme="@style/Theme.AppCompat.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>
+        <activity android:name=".LockScreenActivity" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen" />
         <service android:name=".OverlayService" android:exported="false" android:foregroundServiceType="specialUse" />
     </application>
 </manifest>""")
