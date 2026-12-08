@@ -105,3 +105,7 @@ class MainActivity : AppCompatActivity() {
             c.translate(width / 2f, height / 2f + 8f)
             c.scale(0.82f, 0.82f)
                         SlimeDrawer.draw(c, col, type, isAlive = true, facingRight = true, bounce = 0f, isActing = false, isKilling = false, isDragged = false, alpha = 255)
+            c.restore()
+        }
+    }
+}
