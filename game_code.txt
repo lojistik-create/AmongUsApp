@@ -219,3 +219,46 @@ class OverlayService : Service() {
         override fun onTouchEvent(e: MotionEvent): Boolean {
             val u = unit ?: return false
             when (e.action) {
+                MotionEvent.ACTION_DOWN -> { u.isDragged = true; return true }
+                MotionEvent.ACTION_MOVE -> {
+                    u.x = e.rawX; u.y = e.rawY
+                    u.params.x = (u.x - 65).toInt(); u.params.y = (u.y - 65).toInt()
+                    try { wm.updateViewLayout(this, u.params) } catch (_: Exception) {}
+                    return true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { u.isDragged = false; return true }
+            }
+            return false
+        }
+
+        override fun onDraw(c: Canvas) {
+            val u = unit ?: return
+            val a = (255 * alphaFactor).toInt()
+            bp.alpha = a; op.alpha = a; vp.alpha = a; hi.alpha = a; bn.alpha = a; sh.alpha = (60 * alphaFactor).toInt()
+
+            c.save(); c.translate(65f, 65f)
+            if (!u.isAlive) {
+                c.translate(0f, 12f)
+                c.drawOval(-32f, 16f, 32f, 30f, sh)
+                val hb = RectF(-22f, -4f, 22f, 22f); c.drawRoundRect(hb, 10f, 10f, bp); c.drawRoundRect(hb, 10f, 10f, op)
+                c.drawRect(-4f, -18f, 4f, -4f, bn)
+                c.drawCircle(-5f, -18f, 6f, bn); c.drawCircle(5f, -18f, 6f, bn)
+                c.drawCircle(-5f, -18f, 6f, op); c.drawCircle(5f, -18f, 6f, op)
+                c.restore(); return
+            }
+
+            c.drawOval(-32f, 30f, 32f, 46f, sh)
+            if (!u.facingRight) c.scale(-1f, 1f)
+            val lO = if (u.isDragged) 0f else sin(u.walk) * 8f
+            val rO = if (u.isDragged) 0f else -sin(u.walk) * 8f
+
+            val bk = RectF(-38f, -16f, -16f, 22f); c.drawRoundRect(bk, 10f, 10f, bp); c.drawRoundRect(bk, 10f, 10f, op)
+            val ll = RectF(-20f, 16f + lO, -4f, 38f + lO); c.drawRoundRect(ll, 7f, 7f, bp); c.drawRoundRect(ll, 7f, 7f, op)
+            val rl = RectF(4f, 16f + rO, 20f, 38f + rO); c.drawRoundRect(rl, 7f, 7f, bp); c.drawRoundRect(rl, 7f, 7f, op)
+            val bd = RectF(-24f, -36f, 24f, 24f); c.drawRoundRect(bd, 24f, 24f, bp); c.drawRoundRect(bd, 24f, 24f, op)
+            val vs = RectF(-4f, -24f, 28f, -4f); c.drawRoundRect(vs, 10f, 10f, vp); c.drawRoundRect(vs, 10f, 10f, op)
+            val hl = RectF(5f, -20f, 20f, -14f); c.drawRoundRect(hl, 4f, 4f, hi)
+            c.restore()
+        }
+    }
+}
