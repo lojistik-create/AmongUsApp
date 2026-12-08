@@ -37,21 +37,47 @@ open("app/src/main/AndroidManifest.xml", "w").write(f"""<?xml version="1.0" enco
 </manifest>""")
 
 open("app/src/main/java/com/example/amongusoverlay/MainActivity.kt", "w").write("""package com.example.amongusoverlay
-import android.content.Intent; import android.net.Uri; import android.os.Build; import android.os.Bundle; import android.provider.Settings; import android.widget.Button; import android.widget.LinearLayout; import androidx.appcompat.app.AppCompatActivity
+import android.content.Intent; import android.net.Uri; import android.os.Build; import android.os.Bundle; import android.provider.Settings
+import android.widget.*; import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(60, 120, 60, 60) }
-        val btnStart = Button(this).apply { text = "Karakterleri Ekranda Başlat" }
+        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(60, 100, 60, 60) }
+
+        val txtCount = TextView(this).apply { text = "Hero Sayısı: 6"; textSize = 18f }
+        val seekCount = SeekBar(this).apply { max = 14; progress = 5 }
+        seekCount.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, p: Int, f: Boolean) { txtCount.text = "Hero Sayısı: ${p + 1}" }
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStopTrackingTouch(s: SeekBar?) {}
+        })
+
+        val txtAlpha = TextView(this).apply { text = "Saydamlık (Görünürlük): %100"; textSize = 18f; setPadding(0, 40, 0, 0) }
+        val seekAlpha = SeekBar(this).apply { max = 80; progress = 80 }
+        seekAlpha.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, p: Int, f: Boolean) { txtAlpha.text = "Saydamlık (Görünürlük): %${p + 20}" }
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStopTrackingTouch(s: SeekBar?) {}
+        })
+
+        val btnStart = Button(this).apply { text = "Karakterleri Başlat" }
         val btnStop = Button(this).apply { text = "Durdur ve Kapat" }
-        layout.addView(btnStart); layout.addView(btnStop); setContentView(layout)
+
+        layout.addView(txtCount); layout.addView(seekCount)
+        layout.addView(txtAlpha); layout.addView(seekAlpha)
+        layout.addView(btnStart); layout.addView(btnStop)
+        setContentView(layout)
 
         btnStart.setOnClickListener {
             if (!Settings.canDrawOverlays(this)) {
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             } else {
-                val intent = Intent(this, OverlayService::class.java)
+                stopService(Intent(this, OverlayService::class.java))
+                val intent = Intent(this, OverlayService::class.java).apply {
+                    putExtra("HERO_COUNT", seekCount.progress + 1)
+                    putExtra("ALPHA_PERCENT", seekAlpha.progress + 20)
+                }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
                 finish()
             }
