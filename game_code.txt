@@ -31,7 +31,7 @@ class SlimeDreamService : DreamService() {
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
             super.onSizeChanged(w, h, oldw, oldh)
             if (!ready && w > 0 && h > 0) {
-                val prefs = ctx.getSharedPreferences("slime_prefs", Context.MODE_PRIVATE)
+                val prefs = context.getSharedPreferences("slime_prefs", Context.MODE_PRIVATE)
                 val sel = (prefs.getString("SEL_STR", "0,1,2,3") ?: "0,1,2,3").split(",").mapNotNull { it.toIntOrNull() }
                 for (t in sel) {
                     val idx = t % SlimeDrawer.colors.size
