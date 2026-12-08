@@ -8,6 +8,27 @@ import android.view.*
 import kotlin.math.*
 import kotlin.random.Random
 
+class LockScreenActivity : Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        } else {
+            @Suppress("DEPRECATION")
+            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+        }
+        window.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+        setContentView(View(this).apply { setBackgroundColor(Color.TRANSPARENT) })
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val km = getSystemService(KEYGUARD_SERVICE) as KeyguardManager
+        if (!km.isKeyguardLocked) finish()
+    }
+}
+
 object SlimeDrawer {
     val colors = listOf(
         Color.parseColor("#38BDF8"), Color.parseColor("#EF4444"), Color.parseColor("#F472B6"),
@@ -118,16 +139,25 @@ class OverlayService : Service() {
     private val vents = mutableListOf<VentUnit>()
     private var screenW = 1080; private var screenH = 2200
     private var reviveTimer = -1; private var alphaFactor = 1.0f; private var sizeScale = 1.0f
-    private var boxSize = 160; private var isScreenOn = true; private var screenSaverMode = false
+    private var boxSize = 160; private var isScreenOn = true; private var screenSaverMode = true
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
                 Intent.ACTION_SCREEN_OFF -> {
-                    if (!screenSaverMode) { isScreenOn = false; handler.removeCallbacks(loopRunnable) }
+                    isScreenOn = false
+                    handler.removeCallbacks(loopRunnable)
                 }
                 Intent.ACTION_SCREEN_ON -> {
-                    if (!isScreenOn) { isScreenOn = true; handler.post(loopRunnable) }
+                    isScreenOn = true
+                    handler.post(loopRunnable)
+                    val km = getSystemService(KEYGUARD_SERVICE) as KeyguardManager
+                    if (screenSaverMode && km.isKeyguardLocked) {
+                        val lockIntent = Intent(context, LockScreenActivity::class.java).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                        }
+                        try { startActivity(lockIntent) } catch (e: Exception) {}
+                    }
                 }
             }
         }
@@ -161,7 +191,7 @@ class OverlayService : Service() {
         val selected = intent?.getIntegerArrayListExtra("SELECTED_HEROES") ?: arrayListOf(0, 1, 2, 3)
         alphaFactor = ((intent?.getIntExtra("ALPHA_PERCENT", 100) ?: 100).coerceIn(20, 100)) / 100f
         sizeScale = ((intent?.getIntExtra("SIZE_PERCENT", 100) ?: 100).coerceIn(50, 160)) / 100f
-        screenSaverMode = intent?.getBooleanExtra("SCREEN_SAVER", false) ?: false
+        screenSaverMode = intent?.getBooleanExtra("SCREEN_SAVER", true) ?: true
         boxSize = (160 * sizeScale).toInt()
 
         val dm = resources.displayMetrics
@@ -193,7 +223,7 @@ class OverlayService : Service() {
 
     private fun makeParams(w: Int, h: Int, x: Int, y: Int, touchable: Boolean): WindowManager.LayoutParams {
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
-        var flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+        var flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
         if (!touchable) flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
         return WindowManager.LayoutParams(w, h, type, flags, PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.START; this.x = x; this.y = y }
     }
@@ -301,29 +331,3 @@ class OverlayService : Service() {
     }
 
     inner class SlimeView(ctx: Context) : View(ctx) {
-        var unit: SlimeUnit? = null
-        override fun onTouchEvent(e: MotionEvent): Boolean {
-            val u = unit ?: return false
-            when (e.action) {
-                MotionEvent.ACTION_DOWN -> { u.isDragged = true; return true }
-                MotionEvent.ACTION_MOVE -> {
-                    u.x = e.rawX; u.y = e.rawY
-                    u.params.x = (u.x - boxSize / 2).toInt(); u.params.y = (u.y - boxSize / 2).toInt()
-                    try { wm.updateViewLayout(this, u.params) } catch (ex: Exception) {}
-                    return true
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { u.isDragged = false; return true }
-            }
-            return false
-        }
-
-        override fun onDraw(c: Canvas) {
-            val u = unit ?: return
-            c.save()
-            c.translate(boxSize / 2f, boxSize / 2f + 8f * sizeScale)
-            c.scale(sizeScale, sizeScale)
-            SlimeDrawer.draw(c, u.color, u.type, u.isAlive, u.facingRight, u.bounce, u.actionTimer > 0, u.killAnimTimer > 0, u.isDragged, (255 * alphaFactor).toInt())
-            c.restore()
-        }
-    }
-}
