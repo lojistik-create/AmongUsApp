@@ -34,21 +34,17 @@ object SlimeDrawer {
 
         val squash = if (isDragged) 0f else sin(bounce) * 4.5f
         val armSwing = if (isDragged) -25f else if (actionMode == 1) sin(bounce * 3f) * 35f else sin(bounce) * 18f
-
         if (actionMode == 1) c.rotate(sin(bounce * 2f) * 15f)
 
-        // Minik Ayaklar
         val footOff = if (isDragged) 0f else sin(bounce) * 5f
         c.drawOval(-20f, 18f + footOff, -6f, 28f + footOff, bp); c.drawOval(-20f, 18f + footOff, -6f, 28f + footOff, op)
         c.drawOval(6f, 18f - footOff, 20f, 28f - footOff, bp); c.drawOval(6f, 18f - footOff, 20f, 28f - footOff, op)
 
-        // Sol Kol ve El
         c.save(); c.translate(-32f - squash, 0f); c.rotate(armSwing)
         c.drawRoundRect(-14f, -6f, 4f, 8f, 7f, 7f, bp); c.drawRoundRect(-14f, -6f, 4f, 8f, 7f, 7f, op)
         c.drawCircle(-13f, 1f, 6f, wp); c.drawCircle(-13f, 1f, 6f, op)
         c.restore()
 
-        // Sağ Kol ve El (Resim çizerken fırça/kalem tutar)
         c.save(); c.translate(32f + squash, 0f); c.rotate(-armSwing)
         c.drawRoundRect(-4f, -6f, 14f, 8f, 7f, 7f, bp); c.drawRoundRect(-4f, -6f, 14f, 8f, 7f, 7f, op)
         c.drawCircle(13f, 1f, 6f, wp); c.drawCircle(13f, 1f, 6f, op)
@@ -58,12 +54,10 @@ object SlimeDrawer {
         }
         c.restore()
 
-        // Ana Jel Gövde
         val body = RectF(-32f - squash, -30f + squash, 32f + squash, 22f)
         c.drawRoundRect(body, 30f, 24f, bp); c.drawRoundRect(body, 30f, 24f, op)
         c.drawOval(-20f - squash, -22f + squash, -6f - squash, -12f + squash, shine)
 
-        // Aksesuarlar
         when (type % 3) {
             0 -> { c.drawCircle(-18f, -30f, 7f, wp); c.drawCircle(-18f, -30f, 7f, op); c.drawCircle(18f, -30f, 7f, wp); c.drawCircle(18f, -30f, 7f, op) }
             1 -> {
@@ -73,7 +67,6 @@ object SlimeDrawer {
             2 -> { fx.color = Color.parseColor("#FDE047"); c.drawRect(-12f, -41f, 12f, -28f, fx); c.drawRect(-12f, -41f, 12f, -28f, op) }
         }
 
-        // Gözler ve Ağız
         val eyeShift = if (facingRight) 5f else -5f
         if (type == 0) {
             c.drawCircle(eyeShift, -7f, 12f, wp); c.drawCircle(eyeShift, -7f, 12f, op)
@@ -84,7 +77,6 @@ object SlimeDrawer {
         }
         c.drawArc(-7f + eyeShift, 2f, 7f + eyeShift, 11f, 10f, 160f, false, op)
 
-        // Yetenek Efektleri
         when (actionMode) {
             1 -> { fx.color = Color.parseColor("#38BDF8"); c.drawText("♪ ♫", -20f, -45f, fx) }
             2 -> { fx.color = Color.parseColor("#F472B6"); c.drawText("♥ ★", -20f, -45f, fx) }
@@ -92,7 +84,6 @@ object SlimeDrawer {
         }
     }
 }
-
 class OverlayService : Service() {
     private lateinit var wm: WindowManager
     private val handler = Handler(Looper.getMainLooper())
@@ -187,5 +178,109 @@ class OverlayService : Service() {
         for (v in vents) {
             if (v.timer > 0) { v.timer--; if (v.view.visibility != View.VISIBLE) v.view.visibility = View.VISIBLE }
             else if (v.view.visibility != View.INVISIBLE) v.view.visibility = View.INVISIBLE
+        }
+
+        val aliveCount = heroes.count { it.isAlive }
+        if (heroes.size > 1 && aliveCount == 1) {
+            if (reviveTimer < 0) reviveTimer = 600
+            else if (--reviveTimer == 0) {
+                for (h in heroes) { h.isAlive = true; h.actionMode = 0 }
+                reviveTimer = -1
+            }
+        } else reviveTimer = -1
+
+        val pad = (75f * sizeScale).coerceAtLeast(50f)
+        for (h in heroes) {
+            if (!h.isAlive) { h.view.invalidate(); continue }
+            if (h.isDragged) continue
+            if (h.ventCd > 0) h.ventCd--
+            if (h.killCd > 0) h.killCd--
+
+            if (h.inVent > 0) {
+                if (--h.inVent == 0 && vents.isNotEmpty()) {
+                    val tv = vents.random(); h.x = tv.x; h.y = tv.y; tv.timer = 35; h.ventCd = 200; h.view.visibility = View.VISIBLE
+                }
+                continue
+            }
+
+            if (h.actionTimer > 0) {
+                h.actionTimer--; h.bounce += 0.45f
+                if (h.actionTimer == 0) h.actionMode = 0
+                h.view.invalidate(); continue
+            } else if (Random.nextInt(220) == 1) {
+                h.actionMode = if (h.type % 2 == 0) 1 else 2; h.actionTimer = 75; continue
+            }
+
+            if (Random.nextInt(80) < 2) {
+                val a = Random.nextFloat() * 2 * Math.PI; val s = hypot(h.vx.toDouble(), h.vy.toDouble())
+                h.vx = (cos(a) * s).toFloat(); h.vy = (sin(a) * s).toFloat()
+            }
+
+            h.x += h.vx; h.y += h.vy; h.bounce += 0.32f
+            if (h.x < pad) { h.x = pad; h.vx = -h.vx } else if (h.x > screenW - pad) { h.x = screenW - pad; h.vx = -h.vx }
+            if (h.y < pad + 80f) { h.y = pad + 80f; h.vy = -h.vy } else if (h.y > screenH - pad - 80f) { h.y = screenH - pad - 80f; h.vy = -h.vy }
+            h.facingRight = h.vx >= 0
+
+            if (h.ventCd == 0) {
+                for (v in vents) {
+                    if (hypot((h.x - v.x).toDouble(), (h.y - v.y).toDouble()) < 55.0 && Random.nextInt(100) < 12) {
+                        h.inVent = 40; v.timer = 35; h.view.visibility = View.INVISIBLE; break
+                    }
+                }
+            }
+
+            if (h.isHunter && h.killCd == 0) {
+                for (t in heroes) {
+                    if (t !== h && t.isAlive && t.inVent <= 0 && !t.isDragged && hypot((h.x - t.x).toDouble(), (h.y - t.y).toDouble()) < 85.0 * sizeScale) {
+                        h.x = t.x; h.y = t.y; t.isAlive = false; h.killCd = 160; h.actionMode = 3; h.actionTimer = 25; break
+                    }
+                }
+            }
+
+            h.params.x = (h.x - boxSize / 2).toInt(); h.params.y = (h.y - boxSize / 2).toInt()
+            try { wm.updateViewLayout(h.view, h.params) } catch (e: Exception) {}
+            h.view.invalidate()
+        }
+    }
+
+    private fun clearAllViews() {
+        handler.removeCallbacks(loopRunnable)
+        for (h in heroes) { try { wm.removeView(h.view) } catch (e: Exception) {} }
+        for (v in vents) { try { wm.removeView(v.view) } catch (e: Exception) {} }
+        heroes.clear(); vents.clear()
+    }
+
+    override fun onDestroy() {
+        try { unregisterReceiver(screenReceiver) } catch (e: Exception) {}
+        clearAllViews()
+        super.onDestroy()
+    }
+
+    inner class VentView(ctx: Context) : View(ctx) {
+        private val vp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#334155"); style = Paint.Style.FILL }
+        private val hp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0F172A"); style = Paint.Style.FILL }
+        private val op = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; style = Paint.Style.STROKE; strokeWidth = 4f }
+        override fun onDraw(c: Canvas) {
+            val a = (255 * alphaFactor).toInt(); vp.alpha = a; hp.alpha = a; op.alpha = a
+            c.drawRoundRect(10f, 10f, 110f, 70f, 14f, 14f, vp); c.drawRoundRect(10f, 10f, 110f, 70f, 14f, 14f, op)
+            c.drawRoundRect(22f, 20f, 98f, 60f, 8f, 8f, hp)
+        }
+    }
+
+    inner class SlimeView(ctx: Context) : View(ctx) {
+        var unit: SlimeUnit? = null
+        override fun onTouchEvent(e: MotionEvent): Boolean {
+            val u = unit ?: return false
+            when (e.action) {
+                MotionEvent.ACTION_DOWN -> { u.isDragged = true; return true }
+                MotionEvent.ACTION_MOVE -> {
+                    u.x = e.rawX; u.y = e.rawY
+                    u.params.x = (u.x - boxSize / 2).toInt(); u.params.y = (u.y - boxSize / 2).toInt()
+                    try { wm.updateViewLayout(this, u.params) } catch (ex: Exception) {}
+                    return true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { u.isDragged = false; return true }
+            }
+            return false
         }
 
