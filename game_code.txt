@@ -10,176 +10,212 @@ import kotlin.random.Random
 
 class OverlayService : Service() {
     private lateinit var wm: WindowManager
-    private lateinit var overlayView: OverlayGameView
+    private val handler = Handler(Looper.getMainLooper())
+    private val heroes = mutableListOf<HeroUnit>()
+    private val vents = mutableListOf<VentUnit>()
+    private var screenW = 1080
+    private var screenH = 2200
+    private var reviveCountdown = -1
+    private var alphaFactor = 1.0f
+
+    private val palette = listOf(
+        Color.parseColor("#C51111"), Color.parseColor("#132ED1"), Color.parseColor("#117F2D"),
+        Color.parseColor("#ED54BA"), Color.parseColor("#EF7D0D"), Color.parseColor("#F5F557"),
+        Color.parseColor("#38FEDC"), Color.parseColor("#6B2FBB"), Color.parseColor("#71491E"),
+        Color.parseColor("#D6E0F0"), Color.parseColor("#50EF39"), Color.parseColor("#6B0000"),
+        Color.parseColor("#ECC0D3"), Color.parseColor("#FFFDBE"), Color.parseColor("#758593")
+    )
+
+    inner class HeroUnit(
+        val id: Int, val color: Int, var x: Float, var y: Float, var vx: Float, var vy: Float,
+        val isImpostor: Boolean, var isAlive: Boolean = true, var facingRight: Boolean = true,
+        var walk: Float = 0f, var ventCd: Int = 90, var killCd: Int = 180, var inVent: Int = 0,
+        var isDragged: Boolean = false, val view: HeroView, val params: WindowManager.LayoutParams
+    )
+
+    inner class VentUnit(val x: Float, val y: Float, var timer: Int = 0, val view: VentView, val params: WindowManager.LayoutParams)
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        clearAllViews()
+        val count = (intent?.getIntExtra("HERO_COUNT", 6) ?: 6).coerceIn(1, 15)
+        val alphaPct = (intent?.getIntExtra("ALPHA_PERCENT", 100) ?: 100).coerceIn(20, 100)
+        alphaFactor = alphaPct / 100f
+
+        val dm = resources.displayMetrics
+        screenW = dm.widthPixels
+        screenH = dm.heightPixels
+
+        val m = 130f
+        val ventCoords = listOf(Pair(m, m + 100f), Pair(screenW - m, m + 100f), Pair(m, screenH - m - 100f), Pair(screenW - m, screenH - m - 100f))
+        for (c in ventCoords) {
+            val vv = VentView(this)
+            val vp = makeParams(130, 90, (c.first - 65).toInt(), (c.second - 45).toInt(), false)
+            wm.addView(vv, vp)
+            vents.add(VentUnit(c.first, c.second, 0, vv, vp))
+        }
+
+        for (i in 0 until count) {
+            val hv = HeroView(this, palette[i % palette.size])
+            val startX = Random.nextFloat() * (screenW - 220f) + 110f
+            val startY = Random.nextFloat() * (screenH - 350f) + 150f
+            val hp = makeParams(130, 130, (startX - 65).toInt(), (startY - 65).toInt(), true)
+            val a = Random.nextFloat() * 2 * Math.PI
+            val s = 5f + Random.nextFloat() * 2.5f
+            val unit = HeroUnit(i, palette[i % palette.size], startX, startY, (cos(a) * s).toFloat(), (sin(a) * s).toFloat(), i == 0, view = hv, params = hp)
+            hv.unit = unit
+            wm.addView(hv, hp)
+            heroes.add(unit)
+        }
+
+        handler.post(loopRunnable)
+        return START_NOT_STICKY
+    }
+
     override fun onCreate() {
         super.onCreate()
+        wm = getSystemService(WINDOW_SERVICE) as WindowManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val ch = NotificationChannel("au_ch", "Among Us Overlay", NotificationManager.IMPORTANCE_LOW)
             getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
             startForeground(1, Notification.Builder(this, "au_ch").setContentTitle("Among Us Aktif").setSmallIcon(android.R.drawable.ic_dialog_info).build())
         }
-        wm = getSystemService(WINDOW_SERVICE) as WindowManager
-        overlayView = OverlayGameView(this)
-        val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.MATCH_PARENT,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT
-        )
-        wm.addView(overlayView, params)
+    }
+
+    private fun makeParams(w: Int, h: Int, x: Int, y: Int, touchable: Boolean): WindowManager.LayoutParams {
+        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
+        var flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+        if (!touchable) flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        return WindowManager.LayoutParams(w, h, type, flags, PixelFormat.TRANSLUCENT).apply {
+            gravity = Gravity.TOP or Gravity.START; this.x = x; this.y = y
+        }
+    }
+
+    private val loopRunnable = object : Runnable {
+        override fun run() {
+            updateSimulation()
+            handler.postDelayed(this, 25)
+        }
+    }
+
+    private fun updateSimulation() {
+        for (v in vents) {
+            if (v.timer > 0) {
+                v.timer--
+                v.view.visibility = View.VISIBLE
+            } else {
+                v.view.visibility = View.INVISIBLE
+            }
+        }
+
+        val aliveCount = heroes.count { it.isAlive }
+        if (heroes.size > 1 && aliveCount == 1) {
+            if (reviveCountdown < 0) reviveCountdown = 800 // 800 * 25ms = 20 saniye
+            else {
+                reviveCountdown--
+                if (reviveCountdown == 0) {
+                    for (h in heroes) h.isAlive = true
+                    reviveCountdown = -1
+                }
+            }
+        } else {
+            reviveCountdown = -1
+        }
+
+        val pad = 70f
+        for (h in heroes) {
+            if (!h.isAlive) {
+                h.view.visibility = View.VISIBLE
+                h.view.invalidate()
+                continue
+            }
+            if (h.isDragged) continue
+            if (h.ventCd > 0) h.ventCd--
+            if (h.killCd > 0) h.killCd--
+
+            if (h.inVent > 0) {
+                h.inVent--
+                h.view.visibility = View.INVISIBLE
+                if (h.inVent == 0 && vents.isNotEmpty()) {
+                    val tv = vents.random()
+                    h.x = tv.x; h.y = tv.y
+                    tv.timer = 45
+                    h.ventCd = 240
+                    h.view.visibility = View.VISIBLE
+                }
+                continue
+            } else {
+                h.view.visibility = View.VISIBLE
+            }
+
+            if (Random.nextInt(100) < 3) {
+                val a = Random.nextFloat() * 2 * Math.PI
+                val s = hypot(h.vx.toDouble(), h.vy.toDouble())
+                h.vx = (cos(a) * s).toFloat(); h.vy = (sin(a) * s).toFloat()
+            }
+
+            h.x += h.vx; h.y += h.vy; h.walk += 0.28f
+            if (h.x < pad) { h.x = pad; h.vx = -h.vx } else if (h.x > screenW - pad) { h.x = screenW - pad; h.vx = -h.vx }
+            if (h.y < pad + 80f) { h.y = pad + 80f; h.vy = -h.vy } else if (h.y > screenH - pad - 80f) { h.y = screenH - pad - 80f; h.vy = -h.vy }
+            if (h.vx > 0.2f) h.facingRight = true else if (h.vx < -0.2f) h.facingRight = false
+
+            if (h.ventCd == 0) {
+                for (v in vents) {
+                    if (hypot((h.x - v.x).toDouble(), (h.y - v.y).toDouble()) < 55.0 && Random.nextInt(100) < 12) {
+                        h.inVent = 50; v.timer = 45; break
+                    }
+                }
+            }
+
+            if (h.isImpostor && h.killCd == 0) {
+                for (t in heroes) {
+                    if (t.id != h.id && t.isAlive && t.inVent <= 0 && !t.isDragged && hypot((h.x - t.x).toDouble(), (h.y - t.y).toDouble()) < 80.0) {
+                        h.x = t.x; h.y = t.y; t.isAlive = false; h.killCd = 200; break
+                    }
+                }
+            }
+
+            h.params.x = (h.x - 65).toInt()
+            h.params.y = (h.y - 65).toInt()
+            try { wm.updateViewLayout(h.view, h.params) } catch (_: Exception) {}
+            h.view.invalidate()
+        }
+    }
+
+    private fun clearAllViews() {
+        handler.removeCallbacks(loopRunnable)
+        for (h in heroes) try { wm.removeView(h.view) } catch (_: Exception) {}
+        for (v in vents) try { wm.removeView(v.view) } catch (_: Exception) {}
+        heroes.clear(); vents.clear()
     }
 
     override fun onDestroy() {
+        clearAllViews()
         super.onDestroy()
-        if (::overlayView.isInitialized) wm.removeView(overlayView)
     }
 
-    inner class OverlayGameView(ctx: Context) : View(ctx) {
-        inner class Hero(val id: Int, val color: Int, var x: Float, var y: Float, var vx: Float, var vy: Float, val isImpostor: Boolean, var isAlive: Boolean = true, var facingRight: Boolean = true, var walk: Float = 0f, var ventCd: Int = 60, var killCd: Int = 200, var inVent: Int = 0, var deadTimer: Int = 0)
-        inner class Vent(var x: Float, var y: Float, var visibleTimer: Int = 0)
-
-        private val heroes = mutableListOf<Hero>()
-        private val vents = mutableListOf<Vent>()
-        private var draggedHero: Hero? = null
-        private var initDone = false
-
-        private val bodyP = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val outP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; style = Paint.Style.STROKE; strokeWidth = 6f; strokeJoin = Paint.Join.ROUND }
-        private val visorP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#8CE2FF"); style = Paint.Style.FILL }
-        private val hiP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.FILL }
-        private val shP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(65, 0, 0, 0); style = Paint.Style.FILL }
-        private val ventP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#4A5568"); style = Paint.Style.FILL }
-        private val holeP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#1A202C"); style = Paint.Style.FILL }
-        private val boneP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.FILL }
-
-        private val colors = listOf(Color.parseColor("#C51111"), Color.parseColor("#132ED1"), Color.parseColor("#117F2D"), Color.parseColor("#ED54BA"), Color.parseColor("#EF7D0D"), Color.parseColor("#38FEDC"))
-
-        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-            super.onSizeChanged(w, h, oldw, oldh)
-            if (!initDone && w > 0 && h > 0) {
-                val m = 140f
-                vents.add(Vent(m, m + 100f)); vents.add(Vent(w - m, m + 100f))
-                vents.add(Vent(m, h - m)); vents.add(Vent(w - m, h - m))
-                for (i in colors.indices) {
-                    val a = Random.nextFloat() * 2 * Math.PI; val s = 5f + Random.nextFloat() * 2.5f
-                    heroes.add(Hero(i, colors[i], Random.nextFloat() * (w - 200f) + 100f, Random.nextFloat() * (h - 300f) + 150f, (cos(a) * s).toFloat(), (sin(a) * s).toFloat(), i == 0))
-                }
-                initDone = true
-            }
+    inner class VentView(ctx: Context) : View(ctx) {
+        private val vp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#4A5568"); style = Paint.Style.FILL }
+        private val hp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#1A202C"); style = Paint.Style.FILL }
+        private val op = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; style = Paint.Style.STROKE; strokeWidth = 5f }
+        override fun onDraw(c: Canvas) {
+            val a = (255 * alphaFactor).toInt()
+            vp.alpha = a; hp.alpha = a; op.alpha = a
+            c.drawRoundRect(10f, 10f, 120f, 80f, 12f, 12f, vp); c.drawRoundRect(10f, 10f, 120f, 80f, 12f, 12f, op)
+            c.drawRoundRect(22f, 22f, 108f, 68f, 8f, 8f, hp)
         }
+    }
+
+    inner class HeroView(ctx: Context, private val color: Int) : View(ctx) {
+        var unit: HeroUnit? = null
+        private val bp = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = this@HeroView.color }
+        private val op = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; style = Paint.Style.STROKE; strokeWidth = 5f; strokeJoin = Paint.Join.ROUND }
+        private val vp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#8CE2FF"); style = Paint.Style.FILL }
+        private val hi = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.FILL }
+        private val sh = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(60, 0, 0, 0); style = Paint.Style.FILL }
+        private val bn = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.FILL }
 
         override fun onTouchEvent(e: MotionEvent): Boolean {
+            val u = unit ?: return false
             when (e.action) {
-                MotionEvent.ACTION_DOWN -> {
-                    draggedHero = heroes.filter { it.inVent <= 0 }.minByOrNull { hypot((it.x - e.x).toDouble(), (it.y - e.y).toDouble()) }?.takeIf { hypot((it.x - e.x).toDouble(), (it.y - e.y).toDouble()) < 90.0 }
-                    return draggedHero != null
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    draggedHero?.let { it.x = e.x; it.y = e.y }
-                    return draggedHero != null
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    draggedHero = null
-                }
-            }
-            return false
-        }
-
-        override fun onDraw(canvas: Canvas) {
-            super.onDraw(canvas)
-            for (v in vents) if (v.visibleTimer > 0) drawVent(canvas, v)
-            for (h in heroes.sortedBy { it.y }) {
-                if (!h.isAlive) drawDead(canvas, h)
-                else if (h.inVent <= 0) drawHero(canvas, h)
-            }
-            updateLogic()
-            postInvalidateOnAnimation()
-        }
-
-        private fun updateLogic() {
-            val pad = 65f
-            for (v in vents) if (v.visibleTimer > 0) v.visibleTimer--
-            for (h in heroes) {
-                if (!h.isAlive) {
-                    h.deadTimer++
-                    if (h.deadTimer > 300) { h.isAlive = true; h.deadTimer = 0 }
-                    continue
-                }
-                if (h == draggedHero) continue
-                if (h.ventCd > 0) h.ventCd--
-                if (h.killCd > 0) h.killCd--
-                if (h.inVent > 0) {
-                    h.inVent--
-                    if (h.inVent == 0) {
-                        val tv = vents.random()
-                        h.x = tv.x; h.y = tv.y
-                        tv.visibleTimer = 45
-                        h.ventCd = 240
-                    }
-                    continue
-                }
-                if (Random.nextInt(100) < 2) {
-                    val a = Random.nextFloat() * 2 * Math.PI; val s = hypot(h.vx.toDouble(), h.vy.toDouble())
-                    h.vx = (cos(a) * s).toFloat(); h.vy = (sin(a) * s).toFloat()
-                }
-                h.x += h.vx; h.y += h.vy; h.walk += 0.25f
-                if (h.x < pad) { h.x = pad; h.vx = -h.vx } else if (h.x > width - pad) { h.x = width - pad; h.vx = -h.vx }
-                if (h.y < pad + 60f) { h.y = pad + 60f; h.vy = -h.vy } else if (h.y > height - pad) { h.y = height - pad; h.vy = -h.vy }
-                if (h.vx > 0.2f) h.facingRight = true else if (h.vx < -0.2f) h.facingRight = false
-
-                if (h.ventCd == 0) {
-                    for (v in vents) {
-                        if (hypot((h.x - v.x).toDouble(), (h.y - v.y).toDouble()) < 50.0 && Random.nextInt(100) < 12) {
-                            h.inVent = 50; v.visibleTimer = 45; break
-                        }
-                    }
-                }
-                if (h.isImpostor && h.killCd == 0) {
-                    for (t in heroes) {
-                        if (t.id != h.id && t.isAlive && t.inVent <= 0 && t != draggedHero && hypot((h.x - t.x).toDouble(), (h.y - t.y).toDouble()) < 80.0) {
-                            h.x = t.x; h.y = t.y; t.isAlive = false; h.killCd = 220; break
-                        }
-                    }
-                }
-            }
-        }
-
-        private fun drawVent(c: Canvas, v: Vent) {
-            val r = RectF(v.x - 50f, v.y - 30f, v.x + 50f, v.y + 30f)
-            c.drawRoundRect(r, 12f, 12f, ventP); c.drawRoundRect(r, 12f, 12f, outP)
-            val hr = RectF(v.x - 38f, v.y - 18f, v.x + 38f, v.y + 18f)
-            c.drawRoundRect(hr, 8f, 8f, holeP)
-        }
-
-        private fun drawHero(c: Canvas, h: Hero) {
-            c.save(); c.translate(h.x, h.y)
-            c.drawOval(-35f, 34f, 35f, 52f, shP)
-            if (!h.facingRight) c.scale(-1f, 1f)
-            bodyP.color = h.color
-            val lO = if (h == draggedHero) 0f else sin(h.walk) * 9f
-            val rO = if (h == draggedHero) 0f else -sin(h.walk) * 9f
-            val bp = RectF(-42f, -18f, -18f, 24f); c.drawRoundRect(bp, 12f, 12f, bodyP); c.drawRoundRect(bp, 12f, 12f, outP)
-            val ll = RectF(-22f, 18f + lO, -4f, 42f + lO); c.drawRoundRect(ll, 8f, 8f, bodyP); c.drawRoundRect(ll, 8f, 8f, outP)
-            val rl = RectF(4f, 18f + rO, 22f, 42f + rO); c.drawRoundRect(rl, 8f, 8f, bodyP); c.drawRoundRect(rl, 8f, 8f, outP)
-            val bd = RectF(-26f, -40f, 26f, 28f); c.drawRoundRect(bd, 26f, 26f, bodyP); c.drawRoundRect(bd, 26f, 26f, outP)
-            val vs = RectF(-4f, -26f, 32f, -5f); c.drawRoundRect(vs, 12f, 12f, visorP); c.drawRoundRect(vs, 12f, 12f, outP)
-            val hl = RectF(6f, -22f, 22f, -16f); c.drawRoundRect(hl, 5f, 5f, hiP)
-            c.restore()
-        }
-
-        private fun drawDead(c: Canvas, h: Hero) {
-            c.save(); c.translate(h.x, h.y + 12f)
-            c.drawOval(-35f, 18f, 35f, 34f, shP)
-            bodyP.color = h.color
-            val hb = RectF(-24f, -4f, 24f, 24f); c.drawRoundRect(hb, 12f, 12f, bodyP); c.drawRoundRect(hb, 12f, 12f, outP)
-            c.drawRect(-5f, -20f, 5f, -4f, boneP)
-            c.drawCircle(-6f, -20f, 7f, boneP); c.drawCircle(6f, -20f, 7f, boneP)
-            c.drawCircle(-6f, -20f, 7f, outP); c.drawCircle(6f, -20f, 7f, outP)
-            c.restore()
-        }
-    }
-}
