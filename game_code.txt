@@ -398,7 +398,7 @@ class OverlayService : Service() {
         }
     }
 
-    inner class SlimeView(ctx: Context) : View(ctx) {
+        inner class SlimeView(ctx: Context) : View(ctx) {
         var unit: SlimeUnit? = null
         override fun onTouchEvent(e: MotionEvent): Boolean {
             val u = unit ?: return false
@@ -415,16 +415,6 @@ class OverlayService : Service() {
             return false
         }
 
-        override fun onDraw(c: Canvas) {
-            val u = unit ?: return
-            c.save()
-            c.translate(boxSize / 2f, boxSize / 2f + 8f * sizeScale)
-            c.scale(sizeScale, sizeScale)
-            SlimeDrawer.draw(c, u.color, u.type, u.isAlive, u.facingRight, u.bounce, u.actionTimer > 0, u.killAnimTimer > 0, u.isDragged, (255 * alphaFactor).toInt())
-            c.restore()
-        }
-    }
-}
         override fun onDraw(c: Canvas) {
             val u = unit ?: return
             c.save()
